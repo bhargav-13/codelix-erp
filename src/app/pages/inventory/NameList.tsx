@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { categoryApi, productApi, stockItemApi } from '../../../api/inventory';
-import { Button, Card, Confirm, DataTable, Drawer, ErrorNote, Field, PageHeader, SearchBox, Spinner, toast, useAsync } from '../../ui';
+import { Badge, Button, Card, Confirm, DataTable, Drawer, Empty, ErrorNote, Field, PageHeader, SearchBox, Spinner, toast, useAsync } from '../../ui';
 
 interface Item { id: number; name: string }
 
@@ -68,21 +68,39 @@ const NameList: React.FC<{ config: Config }> = ({ config }) => {
     <>
       <PageHeader title={config.title} subtitle={q.data ? `${q.data.items.length} ${config.subtitle}` : config.subtitle}
         actions={<Button icon={<Plus size={16} />} onClick={() => open('new')}>Add {config.noun.toLowerCase()}</Button>} />
-      <Card className="max-w-3xl">
-        <div className="border-b border-line p-4"><SearchBox value={search} onChange={setSearch} /></div>
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
+          <SearchBox value={search} onChange={setSearch} placeholder={`Search ${config.subtitle}…`} />
+          {q.data && search && <span className="text-[13px] text-ink-3">{rows.length} of {q.data.items.length}</span>}
+        </div>
         {q.loading ? <Spinner /> : q.error ? <ErrorNote error={q.error} onRetry={q.reload} /> : (
           <DataTable
             rows={rows}
             pageSize={20}
             onRowClick={open}
+            empty={search
+              ? <Empty title={`No ${config.subtitle} match “${search}”`} hint="Check the spelling or clear the search." action={<Button size="sm" variant="outline" onClick={() => setSearch('')}>Clear search</Button>} />
+              : <Empty title={`No ${config.subtitle} yet`} hint={`Add your first ${config.noun.toLowerCase()} to use it on stock items.`} action={<Button size="sm" icon={<Plus size={14} />} onClick={() => open('new')}>Add {config.noun.toLowerCase()}</Button>} />}
             columns={[
-              { key: 'n', header: 'Name', render: i => <span className="font-medium">{i.name}</span> },
-              { key: 'u', header: 'Stock items', align: 'right', render: i => q.data?.usage.get(i.id) ?? 0 },
+              {
+                key: 'n', header: 'Name', className: 'w-full', sort: i => i.name, render: i => (
+                  <span className="flex items-center gap-3">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-[12px] font-semibold uppercase text-accent">{i.name.slice(0, 1)}</span>
+                    <span className="font-medium">{i.name}</span>
+                  </span>
+                ),
+              },
+              {
+                key: 'u', header: 'Stock items', align: 'right', sort: i => q.data?.usage.get(i.id) ?? 0, render: i => {
+                  const n = q.data?.usage.get(i.id) ?? 0;
+                  return <Badge tone={n ? 'accent' : 'gray'}>{n} {n === 1 ? 'item' : 'items'}</Badge>;
+                },
+              },
               {
                 key: 'a', header: '', align: 'right', render: i => (
                   <div className="flex justify-end gap-1" onClick={e => e.stopPropagation()}>
-                    <Button size="sm" variant="ghost" title="Rename" icon={<Pencil size={14} />} onClick={() => open(i)} />
-                    <Button size="sm" variant="ghost" title="Delete" icon={<Trash2 size={14} />} onClick={() => setDeleting(i)} />
+                    <Button size="sm" variant="ghost" title="Rename" aria-label={`Rename ${i.name}`} icon={<Pencil size={14} />} onClick={() => open(i)} />
+                    <Button size="sm" variant="ghost" title="Delete" aria-label={`Delete ${i.name}`} icon={<Trash2 size={14} />} onClick={() => setDeleting(i)} />
                   </div>
                 ),
               },

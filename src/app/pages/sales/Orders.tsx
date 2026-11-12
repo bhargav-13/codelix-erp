@@ -3,8 +3,8 @@ import { Eye, Pencil, Plus, Trash2, Truck, Undo2 } from 'lucide-react';
 import { ordersApi } from '../../../api/orders';
 import type { Order, OrderStatus } from '../../../types';
 import {
-  Badge, Button, Card, Confirm, DataTable, Drawer, ErrorNote, PageHeader, Presence, SearchBox, Spinner, Stat, Select, fmtDate, inr, num, toast, useAsync,
-} from '../../ui';
+  Badge, Button, Card, Confirm, DataTable, Drawer, ErrorNote, PageHeader, Presence, SearchBox, Spinner, Stat, Select, fmtDate, inr, num, toast, useAsync } from '../../ui';
+import { openedForNew } from '../../deeplink';
 import DispatchForm from './DispatchForm';
 import OrderForm from './OrderForm';
 import { ORDER_STATUS, UnitBadge, UnitTabs, fetchAllPages, floorsFor, orderNo, useUnit, type Floor } from './shared';
@@ -23,7 +23,7 @@ const Orders: React.FC = () => {
 
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<OrderStatus | ''>('');
-  const [form, setForm] = useState<{ order: Order | null } | null>(null);
+  const [form, setForm] = useState<{ order: Order | null } | null>(() => (openedForNew() ? { order: null } : null));
   const [viewing, setViewing] = useState<Row | null>(null);
   const [dispatch, setDispatch] = useState<{ order: Order; mode: 'dispatch' | 'revoke' } | null>(null);
   const [deleting, setDeleting] = useState<Row | null>(null);
@@ -108,7 +108,7 @@ const Orders: React.FC = () => {
             columns={[
               { key: 'no', header: 'Order', render: o => <><div className="font-medium">{orderNo(o.id)}</div><div className="text-[12px] text-ink-3">{fmtDate(o.orderDate)}</div></> },
               { key: 'p', header: 'Party', render: o => o.party?.name || o.customerName || '—' },
-              { key: 'u', header: 'Unit', render: o => <UnitBadge floor={o.floor} /> },
+              { key: 'u', header: 'Unit', sort: o => o.floor, render: o => <UnitBadge floor={o.floor} /> },
               { key: 'd', header: 'Delivery', render: o => fmtDate(o.expectedDeliveryDate) },
               { key: 'i', header: 'Items', align: 'right', render: o => o.products?.length || 0 },
               { key: 't', header: 'Total', align: 'right', render: o => <span className="font-semibold">{inr(o.grandTotal)}</span> },

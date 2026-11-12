@@ -172,7 +172,7 @@ const ClientApp: React.FC = () => {
 
   if (!me) return <Card className="p-8 text-center text-ink-3">No active client accounts.</Card>;
   return (
-    <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div>
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-accent bg-accent-soft px-4 py-3 text-[13px]">
           <span className="font-medium text-accent">Previewing the client app as</span>

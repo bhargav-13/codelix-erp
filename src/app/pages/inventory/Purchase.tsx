@@ -7,8 +7,8 @@ import { purchasePartyApi } from '../../../api/purchaseParty';
 import type { Category, Product, PurchaseParty, PurchaseRequest, PurchaseResponse } from '../../../types';
 import { InventoryFloor, PurchaseInventoryType, QuantityUnit } from '../../../types';
 import {
-  Badge, Button, Card, Confirm, DataTable, Drawer, ErrorNote, Field, PageHeader, SearchBox, Spinner, Stat, Tabs, Select, inr, num, toast, useAsync,
-} from '../../ui';
+  Badge, Button, Card, Confirm, DataTable, Drawer, ErrorNote, Field, PageHeader, SearchBox, Spinner, Stat, Tabs, Select, inr, num, toast, useAsync } from '../../ui';
+import { openedForNew } from '../../deeplink';
 import { fetchAllPages } from '../sales/shared';
 import { SelectWithAdd, n } from './shared';
 
@@ -317,7 +317,7 @@ const Purchase: React.FC = () => {
   const [tab, setTab] = useState('purchases');
   const [search, setSearch] = useState('');
   const [type, setType] = useState('');
-  const [form, setForm] = useState<{ purchase: PurchaseResponse | null } | null>(null);
+  const [form, setForm] = useState<{ purchase: PurchaseResponse | null } | null>(() => (openedForNew() ? { purchase: null } : null));
   const [deleting, setDeleting] = useState<PurchaseResponse | null>(null);
   const [busy, setBusy] = useState(false);
 

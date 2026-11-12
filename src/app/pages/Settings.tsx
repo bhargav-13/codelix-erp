@@ -21,7 +21,7 @@ const Settings: React.FC = () => {
     <>
       <PageHeader title="Settings" subtitle="Company profile, appearance and data." />
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Card title="Company" className="pb-5">
           <div className="space-y-4 px-5 pt-2">
             <Field label="Company name">
@@ -64,6 +64,9 @@ const Settings: React.FC = () => {
                   <button
                     key={c}
                     onClick={() => update({ accent: c })}
+                    title={c}
+                    aria-label={`Use brand colour ${c}`}
+                    aria-pressed={settings.accent === c}
                     style={{ background: c }}
                     className={cx('h-8 w-8 rounded-full ring-offset-2 ring-offset-surface', settings.accent === c && 'ring-2 ring-ink')}
                   />

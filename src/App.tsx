@@ -48,7 +48,11 @@ const PrivateRoute: React.FC<{ children: React.ReactElement }> = ({ children }) 
   const { isBlackMode } = useBlackMode();
 
   if (isLoading) {
-    return <div className="loading-screen">Loading...</div>;
+    return (
+      <div className="app-root grid h-screen place-items-center">
+        <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-line border-t-accent" role="status" aria-label="Loading" />
+      </div>
+    );
   }
 
   return isAuthenticated || isBlackMode ? children : <Navigate to="/login" replace />;

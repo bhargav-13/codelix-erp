@@ -88,7 +88,7 @@ const CRM: React.FC = () => {
         <div className="ml-auto w-full max-w-xs"><SearchBox value={search} onChange={setSearch} placeholder="Search lead, company, product" /></div>
       </div>
 
-      <div className={cx('grid gap-4', view === 'board' && 'xl:grid-cols-[1fr_300px]')}>
+      <div className={cx('grid grid-cols-1 gap-4', view === 'board' && 'xl:grid-cols-[minmax(0,1fr)_300px]')}>
         {view === 'board' ? (
           <div className="flex gap-3 overflow-x-auto pb-2">
             {STAGES.map(stage => {

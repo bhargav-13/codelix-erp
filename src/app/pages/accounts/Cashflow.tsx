@@ -152,7 +152,7 @@ const Cashflow: React.FC = () => {
               <Lock size={15} /> This day is closed{s.carryForwardAmount ? ` — ${inr(s.carryForwardAmount)} carried forward` : ''}.{canEdit ? ' You can still edit it as owner.' : ''}
             </div>
           )}
-          <div className="grid gap-4 xl:grid-cols-[1fr_1fr_320px]">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_320px]">
             {list('income', s.incomes || [])}
             {list('expense', s.expenses || [])}
             <div className="space-y-4">

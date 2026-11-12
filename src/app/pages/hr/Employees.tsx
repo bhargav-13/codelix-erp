@@ -68,7 +68,7 @@ const Employees: React.FC = () => {
           onRowClick={open}
           columns={[
             {
-              key: 'n', header: 'Employee', render: e => (
+              key: 'n', header: 'Employee', sort: e => e.name, render: e => (
                 <div className="flex items-center gap-3">
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent-soft text-[12px] font-semibold text-accent">
                     {e.name.split(' ').map(s => s[0]).join('').slice(0, 2)}

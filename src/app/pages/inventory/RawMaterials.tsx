@@ -84,7 +84,7 @@ const RawMaterials: React.FC = () => {
               { key: 'p', header: 'Material', render: r => <span className="font-medium">{r.product.productName}</span> },
               { key: 'q', header: 'In stock', align: 'right', render: r => `${num(r.quantityInKg, 2)} kg` },
               { key: 'l', header: 'Alert below', align: 'right', render: r => `${num(r.lowStockAlert)} kg` },
-              { key: 's', header: 'Status', render: r => <StockBadge low={isLow(r)} /> },
+              { key: 's', header: 'Status', sort: r => (isLow(r) ? 0 : 1), render: r => <StockBadge low={isLow(r)} /> },
               { key: 'd', header: 'Updated', render: r => <span className="text-ink-3">{fmtDate(r.lastUpdatedAt)}</span> },
               {
                 key: 'a', header: '', align: 'right', render: r => (

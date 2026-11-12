@@ -58,7 +58,7 @@ const Kiosk: React.FC = () => {
   return (
     <>
       <PageHeader title="Face kiosk" subtitle="Tap a person to simulate a face punch. First punch is IN, second is OUT." />
-      <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Card className="overflow-hidden">
           <div className="relative grid aspect-video place-items-center bg-gray-950 text-white">
             {cameraOn ? <video ref={videoRef} autoPlay muted playsInline className="absolute inset-0 h-full w-full -scale-x-100 object-cover" /> : null}

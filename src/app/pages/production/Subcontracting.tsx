@@ -5,6 +5,7 @@ import {
   returnNet, subItems, type Job, type JobPlace, type JobReturn, type JobStatus, type JobUnit, type Pack, type ReturnKind, type Send,
 } from '../../data/production';
 import { Badge, Button, Card, Drawer, Empty, Field, Modal, PageHeader, Presence, Reveal, SearchBox, Stat, Tabs, Select, cx, fmtDate, inr, num, toast } from '../../ui';
+import { openedForNew } from '../../deeplink';
 import { Rise } from '../../motion';
 import { SelectWithAdd, n } from '../inventory/shared';
 import { today } from '../sales/shared';
@@ -528,7 +529,7 @@ const Subcontracting: React.FC = () => {
   const [search, setSearch] = useState('');
   const [who, setWho] = useState(0);
   const [page, setPage] = useState(0);
-  const [form, setForm] = useState<{ job: Job | null } | null>(null);
+  const [form, setForm] = useState<{ job: Job | null } | null>(() => (openedForNew() ? { job: null } : null));
   const [sendEdit, setSendEdit] = useState<{ job: Job; send: Send } | null>(null);
   const [ret, setRet] = useState<{ job: Job; ret: JobReturn | null } | null>(null);
   const [rejecting, setRejecting] = useState<Job | null>(null);

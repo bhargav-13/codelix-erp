@@ -64,7 +64,7 @@ const Plating: React.FC<{ scope: PlatingScope }> = ({ scope }) => {
         <Stat label="Still out" value={`${num(tot.pend, 1)} kg`} />
         <Stat label="Value" value={inr(tot.amt)} />
       </div>
-      <div className="grid gap-4 xl:grid-cols-[1fr_420px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
         <Card>
           <DataTable
             rows={vendors}

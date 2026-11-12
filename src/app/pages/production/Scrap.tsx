@@ -141,7 +141,7 @@ const Scrap: React.FC = () => {
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-line p-4">
           <SearchBox value={search} onChange={setSearch} placeholder="Search contractor, challan, item" />
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
             <input type="date" className="field h-8 w-[140px]" value={range.from} onChange={e => setRange({ ...range, from: e.target.value })} />
             <input type="date" className="field h-8 w-[140px]" value={range.to} onChange={e => setRange({ ...range, to: e.target.value })} />
             <Button size="sm" variant="outline" icon={<FileDown size={14} />} onClick={pdf}>PDF</Button>

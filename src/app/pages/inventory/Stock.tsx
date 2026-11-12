@@ -217,12 +217,12 @@ const Stock: React.FC = () => {
                   </div>
                 ),
               },
-              { key: 'u', header: 'Unit', render: s => <UnitBadge floor={s.floor} /> },
+              { key: 'u', header: 'Unit', sort: s => s.floor, render: s => <UnitBadge floor={s.floor} /> },
               { key: 'kg', header: 'Kg', align: 'right', render: s => num(s.quantityInKg, 2) },
               { key: 'pc', header: 'Pieces', align: 'right', render: s => (s.quantityInPc ? num(s.quantityInPc) : '—') },
               { key: 'r', header: 'Rate / kg', align: 'right', render: s => inr(s.pricePerKg) },
               { key: 'v', header: 'Value', align: 'right', render: s => <span className="font-semibold">{inr(s.totalPrice)}</span> },
-              { key: 's', header: 'Status', render: s => <StockBadge low={isLow(s)} /> },
+              { key: 's', header: 'Status', sort: s => (isLow(s) ? 0 : 1), render: s => <StockBadge low={isLow(s)} /> },
               {
                 key: 'a', header: '', align: 'right', render: s => (
                   <div className="flex justify-end gap-1" onClick={e => e.stopPropagation()}>

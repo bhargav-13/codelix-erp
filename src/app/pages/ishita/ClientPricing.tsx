@@ -137,7 +137,7 @@ const ClientPricing: React.FC = () => {
     <>
       <PageHeader title="Client management" subtitle="Each client's item list and prices; finish prices follow the S.S. price through the formulas."
         actions={<Button variant="outline" icon={<Sigma size={16} />} onClick={() => setFormula(null)}>Global formulas</Button>} />
-      <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
         <Card className="h-fit">
           <div className="border-b border-line p-3"><SearchBox value={search} onChange={setSearch} placeholder="Search client" /></div>
           <div className="max-h-[70vh] overflow-y-auto p-2">

@@ -38,7 +38,8 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const root = document.documentElement;
     root.style.setProperty('--accent', settings.accent);
     root.classList.toggle('dark', settings.dark);
-    document.title = `${settings.companyName} · ERP`;
+    // Pages inside the app shell override this with "<page> · <company>".
+    if (!document.querySelector('.app-root header')) document.title = settings.companyName;
   }, [settings]);
 
   const update = (p: Partial<CompanySettings>) =>

@@ -64,7 +64,7 @@ const Editor: React.FC<{ initial: Draft; onDone: () => void }> = ({ initial, onD
           <Button variant="outline" onClick={() => save(false)}>Save</Button>
           <Button icon={<FileDown size={16} />} onClick={() => save(true)}>Save & download 3 PDFs</Button>
         </>} />
-      <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
           <Section title="LUT" hint="Supply under bond / LUT — printed on all 3 documents.">
             <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={f.lut} onChange={e => set('lut', e.target.checked)} /><span className="text-[13px] text-ink-2">{LUT_TEXT}</span></label>
@@ -222,7 +222,7 @@ const ExportInvoices: React.FC = () => {
             { key: 'c', header: 'Cartons', align: 'right', render: i => num(exportCalc(i).cartons) },
             { key: 'v', header: 'Value', align: 'right', render: i => <span className="font-semibold">{money(i.currency, exportCalc(i).value)}</span> },
             {
-              key: 'd', header: 'PDF', align: 'right', render: i => (
+              key: 'd', header: 'PDF', sort: false, align: 'right', render: i => (
                 <div className="flex justify-end gap-1" onClick={e => e.stopPropagation()}>
                   {DOCS.map(d => <Button key={d} size="sm" variant="outline" title={DOC_TITLE[d]} onClick={() => downloadExportDoc(i, d)}>{d === 'EXPORT' ? 'Export' : d === 'COMMERCIAL' ? 'Commercial' : 'Packing'}</Button>)}
                   <Button size="sm" variant="ghost" title="Delete" icon={<Trash2 size={14} />} onClick={() => setDeleting(i)} />

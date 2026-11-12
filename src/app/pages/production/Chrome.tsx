@@ -52,7 +52,7 @@ const ReturnForm: React.FC<{ lot: ChromeLot | null; onClose: () => void }> = ({ 
   return (
     <Drawer open wide title={`Record crome return · ${partyName(lot.partyId)}`} onClose={onClose}
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button onClick={save}>Save return</Button></>}>
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <div className="space-y-4">
           <h3 className="font-semibold">Return details</h3>
           <div className="rounded-lg bg-muted p-3 text-[13px]">{itemName(jobs.get(lot.jobId)?.itemId ?? 0)} · sent {qty(lot.net)} on {fmtDate(lot.date)}</div>
@@ -236,7 +236,7 @@ const Chrome: React.FC = () => {
       </Card>
       {!rows.length
         ? <Card><Empty title="No crome lots here" hint="Send a return chunk from Subcontracting (Job work) to plating." /></Card>
-        : <div className="grid gap-4 xl:grid-cols-2">{rows.map(l => <LotCard key={l.id} lot={l} onReturn={() => setReturning(l)} onDelete={() => setDeleting(l)} />)}</div>}
+        : <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">{rows.map(l => <LotCard key={l.id} lot={l} onReturn={() => setReturning(l)} onDelete={() => setDeleting(l)} />)}</div>}
 
       <Presence value={returning}>{l => <ReturnForm lot={l} onClose={() => setReturning(null)} />}</Presence>
       <Confirm open={!!deleting} title={`Delete CRM-${deleting?.id}?`}

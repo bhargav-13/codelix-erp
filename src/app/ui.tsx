@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import clsx from 'clsx';
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Inbox, Loader2, Search, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, Inbox, Loader2, Search, X } from 'lucide-react';
 
 export { clsx as cx };
 
@@ -23,10 +23,25 @@ type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   loading?: boolean;
 };
 
+/** Readable names for the icons used on icon-only buttons, so they get a tooltip and a screen-reader label. */
+const ICON_LABELS: Record<string, string> = {
+  Pencil: 'Edit', Trash2: 'Delete', Trash: 'Delete', X: 'Remove', Minus: 'Remove', Check: 'Confirm', Plus: 'Add',
+  ChevronLeft: 'Previous', ChevronRight: 'Next', Download: 'Download', Printer: 'Print', Eye: 'View', Copy: 'Duplicate',
+};
+const iconLabel = (icon: React.ReactNode) => {
+  if (!React.isValidElement(icon)) return undefined;
+  const t = icon.type as { displayName?: string; name?: string };
+  return ICON_LABELS[t.displayName ?? t.name ?? ''];
+};
+
 export const Button: React.FC<ButtonProps> = ({
   variant = 'primary', size = 'md', icon, loading, className, children, disabled, ...rest
-}) => (
+}) => {
+  const label = children == null && !rest.title && !rest['aria-label'] ? iconLabel(icon) : undefined;
+  return (
   <button
+    title={label}
+    aria-label={rest.title && children == null ? rest.title : label}
     {...rest}
     disabled={disabled || loading}
     className={clsx(
@@ -42,7 +57,8 @@ export const Button: React.FC<ButtonProps> = ({
     {loading ? <Loader2 size={16} className="animate-spin" /> : icon}
     {children}
   </button>
-);
+  );
+};
 
 export const Card: React.FC<{ className?: string; children: React.ReactNode; title?: React.ReactNode; action?: React.ReactNode }> = ({
   className, children, title, action,
@@ -209,6 +225,25 @@ function useHeld<T>(value: T, keep: boolean): T {
   /* eslint-enable react-hooks/refs */
 }
 
+/**
+ * While an overlay is open: put the cursor in its first field (or first button), and hand focus
+ * back to whatever opened it on close. Touch devices are left alone so the keyboard does not jump up.
+ */
+function useAutoFocus(ref: React.RefObject<HTMLElement | null>, visible: boolean) {
+  useEffect(() => {
+    if (!visible) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const t = setTimeout(() => {
+      const box = ref.current;
+      if (!box || box.contains(document.activeElement) || window.matchMedia?.('(pointer: coarse)').matches) return;
+      const first = box.querySelector<HTMLElement>('input:not([type=hidden]):not([type=file]):not(:disabled), textarea:not(:disabled), button.field:not(:disabled), select:not(:disabled)')
+        ?? box.querySelector<HTMLElement>('button:not(:disabled)');
+      first?.focus({ preventScroll: true });
+    }, 60);
+    return () => { clearTimeout(t); if (opener?.isConnected) opener.focus({ preventScroll: true }); };
+  }, [ref, visible]);
+}
+
 /** Slide-in panel used for every add / edit form. */
 export const Drawer: React.FC<{
   open: boolean; title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean;
@@ -216,6 +251,8 @@ export const Drawer: React.FC<{
   const { visible, mounted } = useOverlay(open);
   // While sliding out, keep showing what was there: the caller may already have cleared the record.
   const shown = useHeld({ title, children, footer }, visible);
+  const body = useRef<HTMLDivElement>(null);
+  useAutoFocus(body, visible);
   useEffect(() => {
     if (!visible) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -226,12 +263,13 @@ export const Drawer: React.FC<{
   return createPortal(
     <div className={clsx('fixed inset-0 z-50 flex justify-end', !visible && 'pointer-events-none')}>
       <div className={clsx('absolute inset-0 bg-black/30', visible ? 'fade-in' : 'fade-out')} onClick={onClose} />
-      <div className={clsx('relative flex h-full w-full flex-col bg-surface shadow-2xl', wide ? 'max-w-2xl' : 'max-w-md', visible ? 'drawer-in' : 'drawer-out')}>
+      <div role="dialog" aria-modal="true" aria-label={shown.title}
+        className={clsx('relative flex h-full w-full flex-col bg-surface shadow-2xl', wide ? 'max-w-2xl' : 'max-w-md', visible ? 'drawer-in' : 'drawer-out')}>
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <h2 className="text-[16px] font-semibold">{shown.title}</h2>
-          <button onClick={onClose} className="rounded-md p-1 text-ink-3 transition-colors hover:bg-muted hover:text-ink"><X size={18} /></button>
+          <button onClick={onClose} title="Close (Esc)" aria-label="Close" className="rounded-md p-1 text-ink-3 transition-colors hover:bg-muted hover:text-ink"><X size={18} /></button>
         </div>
-        <div className="flex-1 overflow-y-auto p-5">{shown.children}</div>
+        <div ref={body} className="flex-1 overflow-y-auto p-5">{shown.children}</div>
         {shown.footer && <div className="flex justify-end gap-2 border-t border-line px-5 py-3">{shown.footer}</div>}
       </div>
     </div>,
@@ -245,6 +283,8 @@ export const Modal: React.FC<{ open: boolean; onClose: () => void; children: Rea
 }) => {
   const { visible, mounted } = useOverlay(open);
   const shown = useHeld(children, visible);
+  const box = useRef<HTMLDivElement>(null);
+  useAutoFocus(box, visible);
   useEffect(() => {
     if (!visible) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -255,7 +295,7 @@ export const Modal: React.FC<{ open: boolean; onClose: () => void; children: Rea
   return createPortal(
     <div className={clsx('fixed inset-0 z-50 grid place-items-center p-4', !visible && 'pointer-events-none')}>
       <div className={clsx('absolute inset-0 bg-black/30', visible ? 'fade-in' : 'fade-out')} onClick={onClose} />
-      <div className={clsx('relative w-full rounded-xl bg-surface p-5 shadow-2xl', className ?? 'max-w-sm', visible ? 'pop-in' : 'pop-out')}>{shown}</div>
+      <div ref={box} role="dialog" aria-modal="true" className={clsx('relative w-full rounded-xl bg-surface p-5 shadow-2xl', className ?? 'max-w-sm', visible ? 'pop-in' : 'pop-out')}>{shown}</div>
     </div>,
     overlayRoot(),
   );
@@ -276,7 +316,7 @@ export const Confirm: React.FC<{
 
 /** Height-animated show / hide for expandable sections. */
 export const Reveal: React.FC<{ open: boolean; children: React.ReactNode; className?: string }> = ({ open, children, className }) => (
-  <div className={clsx('grid transition-[grid-template-rows,opacity] duration-300 ease-out', open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0')} aria-hidden={!open}>
+  <div className={clsx('grid transition-[grid-template-rows,opacity] duration-300 ease-out', open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0')} aria-hidden={!open} inert={!open}>
     <div className={clsx('min-h-0 overflow-hidden', className)}>{children}</div>
   </div>
 );
@@ -478,33 +518,131 @@ export interface Column<T> {
   render: (row: T) => React.ReactNode;
   align?: 'left' | 'right';
   className?: string;
+  /**
+   * What the column sorts by. Left out, the table reads the first piece of text in the cell and
+   * works out whether it is a number, an amount, a date or plain text. Give a function when the
+   * cell is a custom component or starts with something other than its value; `false` turns sorting off.
+   */
+  sort?: ((row: T) => string | number | boolean | null | undefined) | false;
 }
 
-/** Client-side paged table. Every list screen uses this. */
+/* --------------------------------- sorting --------------------------------- */
+
+/** The leading text of a cell: `<><div>12 Nov 2026</div><div>JW-4</div></>` gives "12 Nov 2026". */
+const leadText = (n: React.ReactNode): string => {
+  if (typeof n === 'string' || typeof n === 'number') return String(n).trim();
+  if (Array.isArray(n)) {
+    // Text that sits side by side belongs together ("REQ-" + "0004"); stop at the first element after it.
+    let lead = '';
+    for (const c of n) {
+      if (typeof c === 'string' || typeof c === 'number') { lead += c; continue; }
+      if (lead.trim()) break;
+      const t = leadText(c);
+      if (t) return t;
+    }
+    return lead.trim();
+  }
+  if (React.isValidElement<{ children?: React.ReactNode; value?: unknown; onChange?: unknown }>(n)) {
+    // An editable cell (a status dropdown) sorts by what is selected, not by its option list.
+    if (n.props.onChange) return n.props.value == null ? '' : String(n.props.value);
+    return leadText(n.props.children);
+  }
+  return '';
+};
+
+const MONTHS: Record<string, number> = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+const UNITS: Record<string, number> = { Cr: 1e7, L: 1e5, k: 1e3 };
+
+/** A number for dates ("12 Nov 2026"), amounts ("−₹1,48,171", "₹2.9Cr", "$5,736.00") and quantities ("730 kg"); else the text; null when blank. */
+const sortValue = (raw: string | number | boolean | null | undefined): number | string | null => {
+  if (raw == null) return null;
+  if (typeof raw === 'number') return Number.isNaN(raw) ? null : raw;
+  if (typeof raw === 'boolean') return raw ? 1 : 0;
+  const t = raw.trim();
+  if (!t || t === '—' || t === '-') return null;
+  const d = /^(\d{1,2}) ([A-Za-z]{3})[a-z]*\.? (\d{4})$/.exec(t);
+  if (d && d[2].toLowerCase() in MONTHS) return Date.UTC(+d[3], MONTHS[d[2].toLowerCase()], +d[1]);
+  if (/^\d{4}-\d{2}-\d{2}/.test(t)) return Date.parse(t.slice(0, 10)) || t;
+  const m = /^([−-])?\s*[₹$€£]?\s*(\d[\d,]*(?:\.\d+)?)(?:(Cr|L|k)|\s*[a-zA-Z%]+)?$/.exec(t);
+  if (m) return (m[1] ? -1 : 1) * parseFloat(m[2].replace(/,/g, '')) * (m[3] ? UNITS[m[3]] : 1);
+  return t.toLowerCase();
+};
+
+const collator = new Intl.Collator('en-IN', { numeric: true, sensitivity: 'base' });
+type SortState = { key: string; flip: boolean } | null;
+
+/**
+ * Rows in the order the header asks for. Numbers and dates start largest / newest first, text
+ * starts A to Z, and a second click flips it. Blank cells always sink to the bottom.
+ */
+function sortRows<T>(rows: T[], col: Column<T> | undefined, flip: boolean): { rows: T[]; desc: boolean } {
+  if (!col || col.sort === false) return { rows, desc: false };
+  const read = col.sort;
+  const keyed = rows.map((row, i) => ({ row, i, v: sortValue(read ? read(row) : leadText(col.render(row))) }));
+  const filled = keyed.filter(k => k.v !== null);
+  const numeric = filled.length > 0 && filled.every(k => typeof k.v === 'number');
+  const desc = numeric !== flip;
+  keyed.sort((a, b) => {
+    if (a.v === null || b.v === null) return a.v === b.v ? a.i - b.i : a.v === null ? 1 : -1;
+    const c = numeric ? (a.v as number) - (b.v as number) : collator.compare(String(a.v), String(b.v));
+    return (desc ? -c : c) || a.i - b.i;
+  });
+  return { rows: keyed.map(k => k.row), desc };
+}
+
+/** Client-side paged table with click-to-sort headers. Every list screen uses this. */
 export function DataTable<T>({
   rows, columns, pageSize = 12, onRowClick, empty,
 }: {
   rows: T[]; columns: Column<T>[]; pageSize?: number; onRowClick?: (row: T) => void; empty?: React.ReactNode;
 }) {
   const [page, setPage] = useState(0);
+  const [sort, setSort] = useState<SortState>(null);
   const pages = Math.max(1, Math.ceil(rows.length / pageSize));
   useEffect(() => { if (page >= pages) setPage(0); }, [pages, page]);
-  const slice = useMemo(() => rows.slice(page * pageSize, page * pageSize + pageSize), [rows, page, pageSize]);
+  const sorted = useMemo(
+    () => (sort ? sortRows(rows, columns.find(c => c.key === sort.key), sort.flip) : { rows, desc: false }),
+    [rows, columns, sort],
+  );
+  const slice = useMemo(() => sorted.rows.slice(page * pageSize, page * pageSize + pageSize), [sorted, page, pageSize]);
+  // A column can be sorted when it has a heading and something to read: its own `sort`, or text in its cells.
+  const sortable = (c: Column<T>) => !!c.header && c.sort !== false
+    && (typeof c.sort === 'function' || rows.slice(0, 8).some(r => leadText(c.render(r)) !== ''));
+  // Click cycles: natural order, reversed, back to how the list arrived.
+  const cycle = (key: string) => {
+    setSort(s => (s?.key !== key ? { key, flip: false } : s.flip ? null : { key, flip: true }));
+    setPage(0);
+  };
 
-  if (!rows.length) return <>{empty ?? <Empty title="Nothing here yet" />}</>;
+  if (!rows.length) return <>{empty ?? <Empty title="No records to show" hint="Clear the search or filters, or add a new one." />}</>;
 
   return (
     <div>
       <div className="overflow-x-auto">
-        <table key={page} className="fade-in text-left">
+        <table className="text-left">
           <thead>
             <tr className="border-b border-line text-[12px] uppercase tracking-wide text-ink-3">
-              {columns.map(c => (
-                <th key={c.key} className={clsx('whitespace-nowrap px-5 py-3 font-medium', c.align === 'right' && 'text-right')}>{c.header}</th>
-              ))}
+              {columns.map(c => {
+                const on = sort?.key === c.key;
+                const Arrow = !on ? ChevronsUpDown : sorted.desc ? ArrowDown : ArrowUp;
+                return (
+                  <th key={c.key} aria-sort={on ? (sorted.desc ? 'descending' : 'ascending') : undefined}
+                    className={clsx('whitespace-nowrap px-5 py-3 font-medium', c.align === 'right' && 'text-right')}>
+                    {sortable(c) ? (
+                      <button onClick={() => cycle(c.key)} title={on ? (sort?.flip ? 'Clear sorting' : 'Reverse the order') : `Sort by ${c.header.toLowerCase()}`}
+                        className={clsx('group/th -my-1 inline-flex items-center gap-1 rounded-md py-1 font-medium uppercase tracking-wide transition-colors hover:text-ink',
+                          c.align === 'right' && 'flex-row-reverse', on && 'text-accent hover:text-accent')}>
+                        {c.header}
+                        <Arrow size={13} className={clsx('shrink-0 transition-opacity', on ? 'opacity-100' : 'opacity-0 group-hover/th:opacity-70 group-focus-visible/th:opacity-70')} />
+                      </button>
+                    ) : c.header}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
-          <tbody>
+          {/* Keyed so the rows fade in on a page or sort change while the header (and its focus) stays put. */}
+          <tbody key={`${page}:${sort?.key}:${sort?.flip}`} className="fade-in">
             {slice.map((row, i) => (
               <tr
                 key={i}
@@ -523,7 +661,7 @@ export function DataTable<T>({
       </div>
       {pages > 1 && (
         <div className="flex items-center justify-between border-t border-line px-5 py-3 text-[13px] text-ink-2">
-          <span>{page * pageSize + 1}–{Math.min(rows.length, (page + 1) * pageSize)} of {rows.length}</span>
+          <span>{page * pageSize + 1}–{Math.min(rows.length, (page + 1) * pageSize)} of {rows.length}{sort && <span className="text-ink-3"> · sorted by {columns.find(c => c.key === sort.key)?.header.toLowerCase()}</span>}</span>
           <div className="flex gap-1">
             <Button size="sm" variant="outline" disabled={page === 0} onClick={() => setPage(p => p - 1)} icon={<ChevronLeft size={14} />} />
             <Button size="sm" variant="outline" disabled={page >= pages - 1} onClick={() => setPage(p => p + 1)} icon={<ChevronRight size={14} />} />

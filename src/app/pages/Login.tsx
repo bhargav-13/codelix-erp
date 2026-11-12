@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowRight, BarChart3, Boxes, Users } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useBlackMode } from '../../contexts/BlackModeContext';
-import { Logo } from '../AppShell';
+import { BrandMark, Logo } from '../AppShell';
 import { useSettings } from '../settings';
 import { Button, Field } from '../ui';
 
@@ -61,12 +61,12 @@ const Login: React.FC = () => {
     <div className="app-root grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
       <div className="relative hidden overflow-hidden bg-accent p-12 text-accent-fg lg:flex lg:flex-col">
         <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/15 font-bold">
-            {settings.companyName.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase()}
-          </span>
+          {settings.logoDataUrl
+            ? <Logo size={40} className="bg-white p-1" />
+            : <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/15 p-2.5"><BrandMark className="h-full w-full" /></span>}
           <span className="text-[18px] font-semibold">{settings.companyName}</span>
         </div>
-        <div className="mt-auto max-w-md">
+        <div className="relative z-10 mt-auto max-w-md">
           <h1 className="text-[34px] font-semibold leading-tight tracking-tight">Run your whole factory from one screen.</h1>
           <p className="mt-3 text-[15px] opacity-80">Orders, stock, production, payments and people — always up to date.</p>
           <div className="mt-8 grid gap-3">
@@ -82,11 +82,15 @@ const Login: React.FC = () => {
           </div>
         </div>
         <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-white/10" />
+        <BrandMark className="pointer-events-none absolute -bottom-16 right-10 h-[340px] w-auto text-white opacity-[.07]" />
       </div>
 
       <div className="flex items-center justify-center p-6">
         <form onSubmit={submit} className="w-full max-w-sm">
-          <div className="mb-8 lg:hidden"><Logo size={40} /></div>
+          <div className="mb-8 flex items-center gap-3 lg:hidden">
+            <Logo size={40} />
+            <span className="text-[17px] font-semibold">{settings.companyName}</span>
+          </div>
           <h2 className="text-[24px] font-semibold tracking-tight">{offline ? 'Owner sign in' : 'Welcome back'}</h2>
           <p className="mt-1 text-ink-2">Sign in to continue to {settings.companyName}.</p>
           <div className="mt-8 space-y-4">

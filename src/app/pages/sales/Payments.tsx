@@ -111,7 +111,7 @@ const ByOrder: React.FC<{ partyNames: Map<number, string> }> = ({ partyNames }) 
             rows={rows}
             columns={[
               { key: 'p', header: 'Party', render: p => <><div className="font-medium">{p.party || '—'}</div><div className="text-[12px] text-ink-3">{orderNo(p.orderId)}</div></> },
-              { key: 'u', header: 'Unit', render: p => <UnitBadge floor={p.floor} /> },
+              { key: 'u', header: 'Unit', sort: p => p.floor, render: p => <UnitBadge floor={p.floor} /> },
               { key: 'm', header: 'Bill', render: p => <Badge>{MODE_LABEL[p.mode]}</Badge> },
               { key: 'd', header: 'Due date', render: p => fmtDate(p.dueDate) },
               { key: 't', header: 'Amount', align: 'right', render: p => inr(p.totalAmount) },

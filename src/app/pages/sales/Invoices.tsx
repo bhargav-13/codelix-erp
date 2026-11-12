@@ -110,7 +110,7 @@ const Invoices: React.FC = () => {
               { key: 'n', header: 'Invoice', render: i => <><div className="font-medium">INV-{String(i.id).padStart(5, '0')}</div><div className="text-[12px] text-ink-3">{orderNo(i.order?.id || 0)}</div></> },
               { key: 'p', header: 'Party', render: i => i.order?.party?.name || i.order?.customerName || '—' },
               { key: 'd', header: 'Date', render: i => fmtDate(i.order?.orderDate) },
-              { key: 'u', header: 'Unit', render: i => <UnitBadge floor={i.floor} /> },
+              { key: 'u', header: 'Unit', sort: i => i.floor, render: i => <UnitBadge floor={i.floor} /> },
               ...(mode === BillingType.OFFICIAL ? [
                 { key: 'b', header: 'Taxable', align: 'right' as const, render: (i: Row) => inr(i.order?.officialBillAmount) },
                 { key: 'g', header: 'GST', align: 'right' as const, render: (i: Row) => inr(i.order?.gst) },
