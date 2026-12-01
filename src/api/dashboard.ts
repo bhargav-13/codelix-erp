@@ -23,18 +23,12 @@ import type {
 } from '../types';
 
 async function fetchAll<T>(fetchFunction: (page: number) => Promise<{ data: T[], totalPages: number }>): Promise<T[]> {
-  let allItems: T[] = [];
-  let currentPage = 0;
-  let totalPages = 1;
-
-  while (currentPage < totalPages) {
-    const result = await fetchFunction(currentPage);
-    allItems = allItems.concat(result.data);
-    totalPages = result.totalPages;
-    currentPage++;
-  }
-
-  return allItems;
+  // The first page says how many pages there are; the rest are loaded together, not one by one
+  const first = await fetchFunction(0);
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(0, first.totalPages - 1) }, (_, i) => fetchFunction(i + 1))
+  );
+  return [first, ...rest].flatMap(result => result.data || []);
 }
 
 // Dashboard Types

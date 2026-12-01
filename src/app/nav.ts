@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   Banknote, Boxes, Building2, Droplets, PackageCheck, Store, CalendarCheck, ClipboardList, Factory, FileText, Flame, Gauge, Globe, Handshake, Home, LayoutDashboard,
-  Layers, Package, Receipt, ScanFace, Settings, ShoppingCart, Tags, Trash2, Truck, Undo2, Users, Wallet, Warehouse, Zap, BellRing, Hammer, Sparkles, Clock, Ban,
+  Layers, Package, Receipt, ScanFace, Settings, ShoppingCart, Tags, Trash2, Truck, Undo2, Users, Wallet, Warehouse, BellRing, Hammer, Sparkles, Clock, Ban,
 } from 'lucide-react';
 
 /**
@@ -92,7 +92,6 @@ export const NAV: NavGroup[] = [
     label: 'Accounts',
     items: [
       { label: 'Cashflow', path: '/cashflow', icon: Wallet, source: 'live' },
-      { label: 'Electricity', path: '/electric', icon: Zap, source: 'live' },
     ],
   },
   {

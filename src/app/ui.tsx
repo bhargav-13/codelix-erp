@@ -705,8 +705,9 @@ export const Tabs: React.FC<{ tabs: { id: string; label: string }[]; value: stri
 };
 
 /** Tiny async loader: `const q = useAsync(() => api.list(), [deps])`. */
-export function useAsync<T>(fn: () => Promise<T>, deps: React.DependencyList = []) {
-  const [state, setState] = useState<{ data?: T; error?: unknown; loading: boolean }>({ loading: true });
+export function useAsync<T>(fn: () => Promise<T>, deps: React.DependencyList = [], initial?: T) {
+  // `initial` is shown at once (a previous result) while the fresh data loads
+  const [state, setState] = useState<{ data?: T; error?: unknown; loading: boolean }>({ data: initial, loading: true });
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let alive = true;

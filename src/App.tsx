@@ -24,7 +24,6 @@ import Casting from './app/pages/production/Casting';
 import Forging from './app/pages/production/Forging';
 import Scrap from './app/pages/production/Scrap';
 import Cashflow from './app/pages/accounts/Cashflow';
-import Electricity from './app/pages/accounts/Electricity';
 import CRM from './app/pages/CRM';
 import Gres from './app/pages/ishita/Gres';
 import Plating from './app/pages/ishita/Plating';
@@ -124,7 +123,6 @@ function App() {
             <Route path="scrap/kevin" element={<Navigate to="/scrap" replace />} />
             <Route path="scrap/jayesh" element={<Navigate to="/scrap" replace />} />
             <Route path="party-master" element={<Navigate to="/parties" replace />} />
-            <Route path="electric" element={<Electricity />} />
             <Route path="casting" element={<Casting />} />
             <Route path="forging" element={<Forging />} />
             <Route path="purchase" element={<Purchase />} />
