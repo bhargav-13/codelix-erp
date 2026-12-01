@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { Area, Bar, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { dashboardApi } from '../../api/dashboard';
+import type { DashboardRawData, FullDashboardData } from '../../api/dashboard';
 import { partyApi } from '../../api/party';
 import { cashflowSummaryApi } from '../../api/cashflow';
 import { BrandMark } from '../AppShell';
@@ -153,16 +154,22 @@ const QUICK = [
 
 /* ---------------------------------- page ---------------------------------- */
 
+// The last dashboard loaded in this tab: shown at once on the next visit while fresh data loads.
+type DashboardData = { raw: DashboardRawData; full: FullDashboardData; cash: Awaited<ReturnType<typeof cashflowSummaryApi.get>> | null; at: number };
+let lastDashboard: { key: string; data: DashboardData } | null = null;
+const sessionKey = () => localStorage.getItem('accessToken') || '';
+
 const Dashboard: React.FC = () => {
   const { settings } = useSettings();
   const q = useAsync(async () => {
-    // getFullDashboard swallows per-endpoint errors, so probe one endpoint first
+    // fetchAllData swallows per-endpoint errors, so one endpoint is probed alongside it
     // to surface an expired session instead of a dashboard full of zeros.
-    await partyApi.getAllParties();
-    const raw = await dashboardApi.fetchAllData();
-    const [full, cash] = await Promise.all([dashboardApi.getFullDashboard(raw), cashflowSummaryApi.get().catch(() => null)]);
-    return { raw: normalizeDates(raw), full: normalizeDates(full), cash, at: Date.now() };
-  }, []);
+    const [, raw, cash] = await Promise.all([partyApi.getAllParties(), dashboardApi.fetchAllData(), cashflowSummaryApi.get().catch(() => null)]);
+    const full = await dashboardApi.getFullDashboard(raw);
+    const data = { raw: normalizeDates(raw), full: normalizeDates(full), cash, at: Date.now() };
+    lastDashboard = { key: sessionKey(), data };
+    return data;
+  }, [], lastDashboard?.key === sessionKey() ? lastDashboard.data : undefined);
   const [range, setRange] = useState('12m');
   const [show, setShow] = useState({ sales: true, orders: true });
   const [dueOn, setDueOn] = useState<number | null>(null);
