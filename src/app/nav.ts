@@ -24,7 +24,7 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-export const NAV: NavGroup[] = [
+const NAV_FULL: NavGroup[] = [
   {
     label: 'Overview',
     items: [{ label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, source: 'live' }],
@@ -99,5 +99,15 @@ export const NAV: NavGroup[] = [
     items: [{ label: 'Settings', path: '/settings', icon: Settings, source: 'demo' }],
   },
 ];
+
+/**
+ * Temporarily off the sidebar (pages and routes still work by direct link).
+ * To bring one back, delete its path from this list.
+ */
+const HIDDEN_PATHS = new Set(['/gres', '/in-house-plating', '/outside-job-work', '/outside-gres', '/packing']);
+
+export const NAV: NavGroup[] = NAV_FULL
+  .map(g => ({ ...g, items: g.items.filter(i => !HIDDEN_PATHS.has(i.path)) }))
+  .filter(g => g.items.length > 0);
 
 export const ALL_ITEMS = NAV.flatMap(g => g.items.map(i => ({ ...i, group: g.label })));
