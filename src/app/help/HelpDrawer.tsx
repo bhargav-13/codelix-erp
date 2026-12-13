@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { ArrowRight, BookOpen, Lightbulb, PlayCircle, Sparkles, X } from 'lucide-react';
+import { ArrowRight, BookOpen, Lightbulb, PlayCircle, X } from 'lucide-react';
+import { AiIcon } from '../brand';
 import { ALL_ITEMS, EVERY_ITEM } from '../nav';
 import { Drawer, cx } from '../ui';
 import { HELP, HELP_UI, helpFor, type Lang } from './helpContent';
 import { hints, useLang } from './lang';
+import { Scene, sceneFor } from './scenes';
 
 /** English / ગુજરાતી switch. The choice is remembered and shared by the drawer, the tour and the AI showcase. */
 export const LangToggle: React.FC<{ className?: string }> = ({ className }) => {
@@ -53,6 +55,8 @@ export const HelpDrawer: React.FC<{
               </div>
             </div>
 
+            <Scene key={found.path} id={sceneFor(found.path)} lang={lang} className="mt-4" />
+
             <h4 className={cx(heading, 'mt-6')}>{tx(HELP_UI.steps)}</h4>
             <ol className="space-y-3">
               {found.entry.steps.map((s, i) => (
@@ -96,7 +100,7 @@ export const HelpDrawer: React.FC<{
         <div className="mt-7 space-y-2 border-t border-line pt-5">
           {[
             { icon: PlayCircle, label: HELP_UI.tour, hint: HELP_UI.tourHint, run: onTour },
-            { icon: Sparkles, label: HELP_UI.ai, hint: HELP_UI.aiHint, run: onAi },
+            { icon: AiIcon, label: HELP_UI.ai, hint: HELP_UI.aiHint, run: onAi },
           ].map(a => (
             <button key={a.label.en} onClick={a.run}
               className="group flex w-full items-center gap-3 rounded-xl border border-line p-3 text-left transition-colors hover:border-accent hover:bg-accent-soft">

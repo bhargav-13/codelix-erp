@@ -1,19 +1,26 @@
 import React from 'react';
-import { Clock, Lock, LogOut, Mail, Phone } from 'lucide-react';
+import { CalendarClock, Clock, Lock, LogOut, Mail, Phone } from 'lucide-react';
+import { CodelixLogo, CodelixMark } from '../brand';
 import { PRODUCT_NAME } from '../settings';
 import { cx } from '../ui';
-import { TRIAL_CONTACT, type Trial } from './trial';
+import { DAY_MS, TRIAL_CONTACT, timeLeft, type Trial } from './trial';
 
 /** Trial ribbon and trial-ended screen for demo installs. The dates and the contact come from ./trial. */
 
 const email = /[^\s,;<>()]+@[^\s,;<>()]+\.[^\s,;<>()]+/.exec(TRIAL_CONTACT)?.[0];
 const phone = /\+?\d[\d\s-]{6,}\d/.exec(TRIAL_CONTACT)?.[0];
 
-const fmt = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+/** "22 Dec, 11:00 am"; the time is left out when the moment is the very start or end of a day. */
+const fmt = (d: Date) => {
+  const day = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  const edge = (d.getHours() === 0 && d.getMinutes() === 0) || (d.getHours() === 23 && d.getMinutes() === 59);
+  return edge ? day : `${day}, ${d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}`;
+};
 
 /** One slim line above the app: product, "Demo workspace", and the days left when an end date is set. */
 export const TrialRibbon: React.FC<{ trial: Trial }> = ({ trial }) => {
-  const last = trial.dated && trial.daysLeft <= 2;
+  const waiting = trial.dated && !trial.started;
+  const last = trial.dated && trial.started && trial.msLeft <= 2 * DAY_MS;
   return (
     <div
       role="status"
@@ -22,21 +29,26 @@ export const TrialRibbon: React.FC<{ trial: Trial }> = ({ trial }) => {
         last ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300' : 'bg-accent-soft text-ink-2',
       )}
     >
-      <span className="truncate">
+      <span className="flex min-w-0 items-center truncate">
+        <CodelixMark mono={last} className="mr-1.5 h-[15px] w-auto shrink-0" />
         <b className={cx('font-semibold', !last && 'text-accent')}>{PRODUCT_NAME}</b>
         <span className="mx-1.5 opacity-60">·</span>Demo workspace
       </span>
       {trial.dated && trial.endsOn && (
         <span
-          title={`Trial ends on ${trial.endsOn.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}`}
+          title={`Trial ends on ${trial.endsOn.toLocaleString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' })}`}
           className={cx('inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-px font-semibold',
             last ? 'bg-amber-500/25' : 'bg-surface text-ink')}
         >
-          <Clock size={11} />
-          {trial.daysLeft === 0 ? 'Ends today' : `${trial.daysLeft} ${trial.daysLeft === 1 ? 'day' : 'days'} left`}
+          {waiting ? <CalendarClock size={11} /> : <Clock size={11} />}
+          {waiting && trial.startsOn ? `Trial starts ${fmt(trial.startsOn)}` : timeLeft(trial.msLeft)}
         </span>
       )}
-      {trial.dated && trial.endsOn && <span className="hidden shrink-0 opacity-70 md:inline">until {fmt(trial.endsOn)}</span>}
+      {trial.dated && trial.endsOn && (
+        <span className="hidden shrink-0 opacity-70 md:inline">
+          {waiting ? `${Math.round(trial.msLeft / DAY_MS)} days, until ${fmt(trial.endsOn)}` : `until ${fmt(trial.endsOn)}`}
+        </span>
+      )}
       <span className="hidden min-w-0 truncate opacity-70 lg:inline">
         <span className="mx-1 opacity-60">·</span>Questions? {TRIAL_CONTACT}
       </span>
@@ -49,6 +61,7 @@ export const TrialEnded: React.FC<{ onSignOut?: () => void }> = ({ onSignOut }) 
   <div className="app-root fixed inset-0 z-[100] grid place-items-center overflow-y-auto p-6">
     <div role="alertdialog" aria-modal="true" aria-labelledby="trial-ended-title"
       className="pop-in w-full max-w-md rounded-2xl border border-line bg-surface p-8 text-center shadow-2xl">
+      <CodelixLogo className="mx-auto mb-6 h-12 text-ink" />
       <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-accent-soft text-accent"><Lock size={24} /></span>
       <h1 id="trial-ended-title" className="mt-5 text-[20px] font-semibold tracking-tight">Your trial has ended</h1>
       <p className="mt-2 text-ink-2">

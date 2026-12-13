@@ -1,11 +1,13 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { ArrowRight, Code2, FileScan, MessageCircle, Mic, ScanFace, Sparkles, TrendingUp, X, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Code2, FileScan, MessageCircle, Mic, ScanFace, TrendingUp, X, type LucideIcon } from 'lucide-react';
+import { AiIcon } from '../brand';
 import { PRODUCT_NAME } from '../settings';
 import { Modal, cx } from '../ui';
 import { LangToggle } from './HelpDrawer';
 import type { L } from './helpContent';
 import { useLang } from './lang';
+import { Scene, type SceneId } from './scenes';
 import { TRIAL_CONTACT } from './trial';
 
 /**
@@ -18,15 +20,16 @@ import { TRIAL_CONTACT } from './trial';
  */
 const t = (en: string, gu: string): L => ({ en, gu });
 
-interface Item { icon: LucideIcon; title: L; body: L; links?: { to: string; label: L }[] }
+interface Item { icon: LucideIcon; title: L; body: L; scene?: SceneId; links?: { to: string; label: L }[] }
 
 const LIVE: Item[] = [
   {
     icon: ScanFace,
     title: t('Face-recognition attendance', 'ચહેરો ઓળખીને હાજરી'),
+    scene: 'face',
     body: t(
-      'At the Face kiosk a neural network runs inside the browser. It turns the face in front of the camera into a faceprint of 128 numbers and matches it with the enrolled employee, then records the punch. The matching happens on the device itself: camera frames are not uploaded and no outside face service is used. Your server keeps only each employee’s faceprint and one small photo taken at enrolment.',
-      'Face kiosk પર એક ન્યુરલ નેટવર્ક બ્રાઉઝરની અંદર જ ચાલે છે. તે કેમેરા સામેના ચહેરાને 128 આંકડાની ફેસપ્રિન્ટમાં ફેરવે છે, નોંધાયેલા કર્મચારી સાથે મેળવે છે અને પંચ નોંધે છે. આ ઓળખ ડિવાઇસ પર જ થાય છે: કેમેરાની તસવીરો અપલોડ થતી નથી અને બહારની કોઈ ફેસ સર્વિસ વપરાતી નથી. તમારા સર્વર પર ફક્ત દરેક કર્મચારીની ફેસપ્રિન્ટ અને નોંધણી વખતનો એક નાનો ફોટો રહે છે.',
+      'At the Face kiosk a neural network runs inside the browser. It matches the face at the camera with the enrolled employee and records the punch. The matching happens on the device itself: camera frames are not uploaded.',
+      'Face kiosk પર એક ન્યુરલ નેટવર્ક બ્રાઉઝરની અંદર જ ચાલે છે. તે કેમેરા સામેના ચહેરાને નોંધાયેલા કર્મચારી સાથે મેળવે છે અને પંચ નોંધે છે. આ ઓળખ ડિવાઇસ પર જ થાય છે: કેમેરાની તસવીરો અપલોડ થતી નથી.',
     ),
     links: [
       { to: '/hr/kiosk', label: t('Open Face kiosk', 'Face kiosk ખોલો') },
@@ -101,22 +104,26 @@ export const AiShowcase: React.FC<{ open: boolean; onClose: () => void }> = ({ o
   const heading = 'text-[11px] font-semibold uppercase tracking-wider';
   return (
     <Modal open={open} onClose={onClose} className="max-w-2xl">
-      <div lang={lang} className={cx('-m-5 max-h-[calc(100dvh-2rem)] overflow-y-auto p-5', lang === 'gu' && 'gu')}>
-        <div className="flex items-start gap-3">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent text-accent-fg"><Sparkles size={22} /></span>
-          <div className="min-w-0 flex-1">
-            <h2 className="text-[19px] font-semibold leading-tight">{UI.title[lang]}</h2>
-            <p className="mt-1 text-ink-2">{UI.subtitle[lang]}</p>
+      <div lang={lang} className={cx('-m-5 max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-xl p-5', lang === 'gu' && 'gu')}>
+        <div className="ai-hero -mx-5 -mt-5 px-5 pb-4 pt-5 text-white">
+          <div className="flex items-start gap-3.5">
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white shadow-[0_10px_30px_-8px_rgb(139_92_246/.8)]"><AiIcon size={36} /></span>
+            <div className="min-w-0 flex-1 pt-0.5">
+              <h2 className="text-[21px] font-semibold leading-tight">{UI.title[lang]}</h2>
+              <p className="mt-1 text-[13.5px] text-white/75">{UI.subtitle[lang]}</p>
+            </div>
+            <button onClick={onClose} title={UI.close[lang]} aria-label={UI.close[lang]} className="-mr-1 -mt-1 shrink-0 rounded-md p-1.5 text-white/70 hover:bg-white/15 hover:text-white"><X size={18} /></button>
           </div>
-          <button onClick={onClose} title={UI.close[lang]} aria-label={UI.close[lang]} className="-mr-1 -mt-1 shrink-0 rounded-md p-1.5 text-ink-3 hover:bg-muted hover:text-ink"><X size={18} /></button>
         </div>
         <div className="mt-3 flex justify-end"><LangToggle /></div>
 
-        <div className={cx(heading, 'mb-2 mt-4 text-emerald-600 dark:text-emerald-400')}>{UI.live[lang]}</div>
+        <div className={cx(heading, 'mb-2 mt-2 text-emerald-600 dark:text-emerald-400')}>{UI.live[lang]}</div>
         <div className="space-y-3">
           {LIVE.map(f => (
-            <div key={f.title.en} className="flex gap-3 rounded-xl border border-line p-4">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent"><f.icon size={18} /></span>
+            <div key={f.title.en} className={cx('rounded-xl border border-line p-4', f.scene ? 'grid gap-4 sm:grid-cols-[1fr_1.05fr] sm:items-center' : 'flex gap-3')}>
+              {f.scene
+                ? <Scene id={f.scene} lang={lang} />
+                : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent"><f.icon size={18} /></span>}
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="font-semibold">{f.title[lang]}</h3>

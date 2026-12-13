@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { CloudOff } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { hydrate, leaveStore, useStoreStatus, workOffline } from './data/demoStore';
-import { Button, ErrorNote, Spinner, cx } from './ui';
+import { BrandLoader } from './brand';
+import { Button, ErrorNote, cx } from './ui';
 
 /**
  * Stands between login and the app: loads the shared store from the server before any page
@@ -38,7 +39,7 @@ const StoreGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   if (phase === 'loading') {
     return (
       <div className="app-root grid h-screen place-items-center">
-        <Spinner label="Loading your data…" />
+        <BrandLoader size={72} messages={['Opening your workspace', 'Loading orders and parties', 'Counting stock', 'Fetching job work', 'Getting attendance ready']} />
       </div>
     );
   }

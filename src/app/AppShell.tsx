@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, HelpCircle, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings as SettingsIcon, Sparkles, Sun, TriangleAlert } from 'lucide-react';
+import { ChevronDown, HelpCircle, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings as SettingsIcon, Sun, TriangleAlert } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useBlackMode } from '../contexts/BlackModeContext';
+import { AiIcon, CodelixLogo, CodelixMark } from './brand';
 import { AiShowcase } from './help/AiShowcase';
 import { HelpDrawer, HelpHint } from './help/HelpDrawer';
 import { helpFor } from './help/helpContent';
@@ -15,14 +16,10 @@ import { ALL_ITEMS, NAV } from './nav';
 import { useSettings } from './settings';
 import { cx, Reveal, Toaster } from './ui';
 
-/** The Codelix mark: an open "C" (the same drawing as public/logo.svg), in the current text colour. */
-export const BrandMark: React.FC<{ className?: string }> = ({ className }) => (
-  <svg viewBox="0 0 64 64" className={className} fill="none" stroke="currentColor" strokeWidth="9" strokeLinecap="round" aria-hidden="true">
-    <path d="M43.3 20.7a16 16 0 1 0 0 22.6" />
-  </svg>
-);
+/** The Codelix mark in the current text colour (a watermark on coloured panels). */
+export const BrandMark: React.FC<{ className?: string }> = ({ className }) => <CodelixMark mono className={className} />;
 
-/** Company logo: the uploaded one from Settings, else the "C" mark on the brand colour. */
+/** Company logo: the uploaded one from Settings, else the Codelix mark on a white tile. */
 export const Logo: React.FC<{ size?: number; className?: string }> = ({ size = 32, className }) => {
   const { settings } = useSettings();
   if (settings.logoDataUrl) {
@@ -32,10 +29,10 @@ export const Logo: React.FC<{ size?: number; className?: string }> = ({ size = 3
     <span
       role="img"
       aria-label={settings.companyName}
-      style={{ width: size, height: size, padding: size * 0.04 }}
-      className={cx('grid shrink-0 place-items-center rounded-[28%] bg-accent text-accent-fg shadow-[inset_0_-2px_0_rgb(0_0_0/.12)]', className)}
+      style={{ width: size, height: size }}
+      className={cx('grid shrink-0 place-items-center rounded-[28%] border border-line bg-white shadow-[0_2px_8px_-3px_rgb(62_125_252/.45)]', className)}
     >
-      <BrandMark className="h-full w-full" />
+      <CodelixMark className="h-[66%] w-auto" />
     </span>
   );
 };
@@ -282,7 +279,9 @@ const AppShell: React.FC = () => {
                 <item.icon size={17} className="shrink-0" />
                 <span className={cx('truncate', collapsed && 'lg:hidden')}>{item.label}</span>
                 {item.ai && (
-                  <span title="Uses face recognition" className={cx('ml-auto shrink-0 rounded bg-accent-soft px-1 text-[9.5px] font-bold leading-[15px] tracking-wide text-accent', collapsed && 'lg:hidden')}>AI</span>
+                  <span title="Uses face recognition" className={cx('ai-pill ml-auto inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 text-[9.5px] font-bold leading-[15px] tracking-wide', collapsed && 'lg:hidden')}>
+                    <AiIcon size={10} live={false} /><span className="ai-text">AI</span>
+                  </span>
                 )}
               </NavLink>
             ))}
@@ -291,6 +290,12 @@ const AppShell: React.FC = () => {
           );
         })}
       </nav>
+      <a href="https://codelixitsolutions.com" target="_blank" rel="noreferrer" title="Codelix IT Solutions"
+        className={cx('flex shrink-0 items-center gap-2 border-t border-line px-4 py-2.5 text-ink-3 transition-colors hover:text-ink', collapsed && 'lg:justify-center lg:px-0')}>
+        <span className={cx('text-[10.5px] uppercase tracking-wider', collapsed && 'lg:hidden')}>Powered by</span>
+        <CodelixLogo compact className={cx('h-[18px] text-ink', collapsed && 'lg:hidden')} />
+        <CodelixMark className={cx('hidden h-5 w-auto', collapsed && 'lg:block')} />
+      </a>
     </aside>
   );
 
@@ -333,8 +338,8 @@ const AppShell: React.FC = () => {
             <HelpHint pathname={location.pathname} paused={welcoming || helpOpen || tourOpen || aiOpen || searchOpen || mobileOpen} onOpen={openHelp} />
           </div>
           <button onClick={() => setAiOpen(true)} title="Built with AI" aria-label="Built with AI"
-            className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-accent transition-colors hover:bg-accent-soft">
-            <Sparkles size={16} /> <span className="hidden xl:inline">Built with AI</span>
+            className="ai-pill flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2 text-[13px] font-semibold xl:px-2.5">
+            <AiIcon size={18} /> <span className="ai-text hidden xl:inline">Built with AI</span>
           </button>
           <button className="rounded-md p-1.5 text-ink-2 hover:bg-muted" onClick={() => update({ dark: !settings.dark })}
             title={settings.dark ? 'Switch to light theme' : 'Switch to dark theme'} aria-label="Toggle theme">

@@ -1,18 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, BarChart3, Boxes, Users } from 'lucide-react';
+import { ArrowRight, BarChart3, Boxes, ScanFace } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { CodelixLogo, CodelixMark } from '../brand';
+import { Scene } from '../help/scenes';
 import { useSettings } from '../settings';
 import { Button, Field } from '../ui';
 
 const BRAND: string = (import.meta as any).env?.VITE_COMPANY_NAME?.trim() || 'Codelix ERP';
-
-/** The "C" monogram (same drawing as public/logo.svg), in the current text colour. */
-const Mark: React.FC<{ className?: string }> = ({ className }) => (
-  <svg viewBox="0 0 64 64" className={className} fill="none" stroke="currentColor" strokeWidth="9" strokeLinecap="round" aria-hidden="true">
-    <path d="M43.3 20.7a16 16 0 1 0 0 22.6" />
-  </svg>
-);
 
 const Login: React.FC = () => {
   const { settings } = useSettings();
@@ -50,42 +45,44 @@ const Login: React.FC = () => {
 
   return (
     <div className="app-root grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
-      <div className="relative hidden overflow-hidden bg-accent p-12 text-accent-fg lg:flex lg:flex-col">
-        <div className="flex items-center gap-3">
-          {settings.logoDataUrl
-            ? <img src={settings.logoDataUrl} alt="" className="h-10 w-10 shrink-0 rounded-lg bg-white object-contain p-1" />
-            : <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/15 p-2"><Mark className="h-full w-full" /></span>}
-          <span className="text-[18px] font-semibold">{BRAND}</span>
-        </div>
+      <div className="login-art relative hidden overflow-hidden p-12 text-white lg:flex lg:flex-col">
+        {settings.logoDataUrl
+          ? (
+            <div className="flex items-center gap-3">
+              <img src={settings.logoDataUrl} alt="" className="h-10 w-10 shrink-0 rounded-lg bg-white object-contain p-1" />
+              <span className="text-[18px] font-semibold">{BRAND}</span>
+            </div>
+          )
+          : <CodelixLogo white className="h-14 self-start" />}
         <div className="relative z-10 mt-auto max-w-md">
           <h1 className="text-[34px] font-semibold leading-tight tracking-tight">Run your whole factory from one screen.</h1>
-          <p className="mt-3 text-[15px] opacity-80">Orders, stock, production, payments and people — always up to date.</p>
-          <div className="mt-8 grid gap-3">
+          <p className="mt-3 text-[15px] text-white/75">Orders, stock, production, payments and people — always up to date.</p>
+          <div className="mt-7 rounded-2xl bg-white/10 p-1.5 ring-1 ring-white/15 backdrop-blur">
+            <Scene id="flow" lang="en" className="!border-0" />
+          </div>
+          <div className="mt-4 grid grid-cols-3 gap-2 text-[12.5px]">
             {[
-              { icon: BarChart3, t: 'Live dashboard of sales and dues' },
-              { icon: Boxes, t: 'Stock, job work and production tracking' },
-              { icon: Users, t: 'Attendance and one-click payroll' },
+              { icon: BarChart3, t: 'Live sales and dues' },
+              { icon: Boxes, t: 'Stock and job work' },
+              { icon: ScanFace, t: 'Face attendance' },
             ].map(f => (
-              <div key={f.t} className="flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3">
-                <f.icon size={18} /> <span>{f.t}</span>
+              <div key={f.t} className="flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2.5 ring-1 ring-white/10">
+                <f.icon size={16} className="shrink-0" /> <span className="leading-tight">{f.t}</span>
               </div>
             ))}
           </div>
         </div>
-        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-white/10" />
-        <Mark className="pointer-events-none absolute -bottom-16 right-10 h-[340px] w-[340px] text-white opacity-[.07]" />
+        <CodelixMark mono className="pointer-events-none absolute -right-10 -top-14 h-[380px] w-auto text-white opacity-[.06]" />
       </div>
 
       <div className="flex items-center justify-center p-6">
         <form onSubmit={submit} className="w-full max-w-sm">
-          <div className="mb-8 lg:hidden">
-            {settings.logoDataUrl
-              ? <img src={settings.logoDataUrl} alt="" className="h-10 w-10 rounded-lg object-contain" />
-              : <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent p-2 text-accent-fg"><Mark className="h-full w-full" /></span>}
-          </div>
-          <h2 className="text-[24px] font-semibold tracking-tight">{BRAND}</h2>
+          {settings.logoDataUrl
+            ? <img src={settings.logoDataUrl} alt="" className="mb-8 h-12 w-12 rounded-lg object-contain" />
+            : <CodelixLogo className="mb-9 h-[60px] text-ink" />}
+          <h2 className="text-[24px] font-semibold tracking-tight">Sign in to {BRAND}</h2>
           <p className="mt-1 text-ink-2">Demo workspace</p>
-          <div className="mt-8 space-y-4">
+          <div className="mt-7 space-y-4">
             <Field label="Username">
               <input className="field" value={username} onChange={e => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus />
             </Field>
@@ -97,6 +94,7 @@ const Login: React.FC = () => {
               Sign in
             </Button>
           </div>
+          <p className="mt-8 text-center text-[12px] text-ink-3">A product of Codelix IT Solutions Pvt. Ltd.</p>
         </form>
       </div>
     </div>

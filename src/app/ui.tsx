@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useLayoutEffe
 import { createPortal } from 'react-dom';
 import clsx from 'clsx';
 import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, Inbox, Loader2, Search, X } from 'lucide-react';
+import { BrandLoader } from './brand';
 
 export { clsx as cx };
 
@@ -135,9 +136,9 @@ export const SearchBox: React.FC<{ value: string; onChange: (v: string) => void;
 );
 
 export const Spinner: React.FC<{ label?: string }> = ({ label = 'Loading…' }) => (
-  <div className="flex items-center justify-center gap-2 py-16 text-ink-3">
-    <Loader2 size={18} className="animate-spin" /> {label}
-  </div>
+  label
+    ? <BrandLoader label={label} size={40} className="py-14" />
+    : <div className="flex items-center justify-center py-16 text-ink-3"><Loader2 size={18} className="animate-spin" /></div>
 );
 
 export const Empty: React.FC<{ title: string; hint?: string; action?: React.ReactNode }> = ({ title, hint, action }) => (

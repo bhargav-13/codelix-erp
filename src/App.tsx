@@ -3,6 +3,8 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { BlackModeProvider, useBlackMode } from './contexts/BlackModeContext';
 import { SettingsProvider } from './app/settings';
+import { BrandLoader } from './app/brand';
+import { Intro } from './app/Intro';
 import AppShell from './app/AppShell';
 import StoreGate from './app/StoreGate';
 import Login from './app/pages/Login';
@@ -51,7 +53,7 @@ const PrivateRoute: React.FC<{ children: React.ReactElement }> = ({ children }) 
   if (isLoading) {
     return (
       <div className="app-root grid h-screen place-items-center">
-        <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-line border-t-accent" role="status" aria-label="Loading" />
+        <BrandLoader size={72} />
       </div>
     );
   }
@@ -64,6 +66,7 @@ function App() {
     <SettingsProvider>
     <BlackModeProvider>
     <AuthProvider>
+      <Intro />
       <Router>
         <Routes>
           <Route path="/login" element={<Login />} />

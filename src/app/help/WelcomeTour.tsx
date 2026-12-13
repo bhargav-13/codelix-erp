@@ -1,24 +1,27 @@
 import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Boxes, Factory, HelpCircle, ReceiptText, Sparkles, Users, Wallet, type LucideIcon } from 'lucide-react';
+import { Boxes, Factory, HelpCircle, MonitorSmartphone, ReceiptText, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { ALL_ITEMS } from '../nav';
 import { PRODUCT_NAME } from '../settings';
 import { Button, Modal, cx } from '../ui';
 import { LangToggle } from './HelpDrawer';
 import type { L } from './helpContent';
 import { useLang } from './lang';
+import { Scene, type SceneId } from './scenes';
 
 /**
- * First-login walkthrough of the main areas: a handful of cards, skippable at any point, and
- * re-openable from the help drawer ("Take the tour"). The chips on a card open that module.
+ * First-login walkthrough of the main areas: a handful of cards, each with a small looping picture
+ * of how that area works. Skippable at any point and re-openable from the help drawer
+ * ("Take the tour"). The chips on a card open that module.
  */
-interface TourCard { icon: LucideIcon; kicker: L; title: L; body: L; modules: string[] }
+interface TourCard { icon: LucideIcon; scene: SceneId; kicker: L; title: L; body: L; modules: string[] }
 
 const t = (en: string, gu: string): L => ({ en, gu });
 
 const CARDS: TourCard[] = [
   {
-    icon: Sparkles,
+    icon: MonitorSmartphone,
+    scene: 'sync',
     kicker: t('Welcome', 'સ્વાગત છે'),
     title: t(`Welcome to ${PRODUCT_NAME}`, `${PRODUCT_NAME} માં તમારું સ્વાગત છે`),
     body: t(
@@ -29,6 +32,7 @@ const CARDS: TourCard[] = [
   },
   {
     icon: ReceiptText,
+    scene: 'flow',
     kicker: t('Sales', 'વેચાણ'),
     title: t('From enquiry to payment', 'ઇન્ક્વાયરીથી પેમેન્ટ સુધી'),
     body: t(
@@ -39,6 +43,7 @@ const CARDS: TourCard[] = [
   },
   {
     icon: Boxes,
+    scene: 'stock',
     kicker: t('Inventory', 'ઇન્વેન્ટરી'),
     title: t('Always know what you have', 'તમારી પાસે શું છે તે હંમેશાં ખબર રહે'),
     body: t(
@@ -49,6 +54,7 @@ const CARDS: TourCard[] = [
   },
   {
     icon: Factory,
+    scene: 'jobwork',
     kicker: t('Production', 'પ્રોડક્શન'),
     title: t('Material outside is never lost', 'બહાર ગયેલો માલ ક્યારેય ખોવાય નહીં'),
     body: t(
@@ -59,6 +65,7 @@ const CARDS: TourCard[] = [
   },
   {
     icon: Users,
+    scene: 'face',
     kicker: t('People', 'કર્મચારી'),
     title: t('From a face punch to the salary slip', 'ફેસ પંચથી પગાર સ્લિપ સુધી'),
     body: t(
@@ -69,6 +76,7 @@ const CARDS: TourCard[] = [
   },
   {
     icon: Wallet,
+    scene: 'money',
     kicker: t('Money and customers', 'પૈસા અને ગ્રાહકો'),
     title: t('The cash book and your clients', 'રોજમેળ અને તમારા ગ્રાહકો'),
     body: t(
@@ -79,6 +87,7 @@ const CARDS: TourCard[] = [
   },
   {
     icon: HelpCircle,
+    scene: 'help',
     kicker: t('Help', 'મદદ'),
     title: t('Help is always one click away', 'મદદ હંમેશાં એક ક્લિક દૂર'),
     body: t(
@@ -120,14 +129,17 @@ export const WelcomeTour: React.FC<{ open: boolean; onClose: () => void }> = ({ 
         </div>
 
         <div key={step} className="fade-in">
-          <div className="relative mt-4 overflow-hidden rounded-xl bg-accent p-5 text-accent-fg">
-            <card.icon size={120} strokeWidth={1.25} className="pointer-events-none absolute -bottom-6 -right-4 opacity-[.14]" />
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/15"><card.icon size={20} /></span>
-            <div className="mt-4 text-[11px] font-semibold uppercase tracking-wider opacity-80">{card.kicker[lang]}</div>
-            <h2 className="mt-0.5 text-[19px] font-semibold leading-snug">{card.title[lang]}</h2>
+          <Scene id={card.scene} lang={lang} className="mt-4" />
+
+          <div className="mt-4 flex items-center gap-2.5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-accent-fg"><card.icon size={18} /></span>
+            <div className="min-w-0">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-accent">{card.kicker[lang]}</div>
+              <h2 className="text-[18px] font-semibold leading-snug">{card.title[lang]}</h2>
+            </div>
           </div>
 
-          <p className="mt-4 min-h-[5.5em] leading-relaxed text-ink-2">{card.body[lang]}</p>
+          <p className="mt-3 min-h-[5.5em] leading-relaxed text-ink-2">{card.body[lang]}</p>
 
           {modules.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
