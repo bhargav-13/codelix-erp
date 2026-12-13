@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@types/d3-shape": "^3.1.7",
+    "@vladmandic/face-api": "^1.7.15",
     "axios": "^1.13.2",
     "clsx": "^2.1.1",
     "d3-shape": "^3.2.0",

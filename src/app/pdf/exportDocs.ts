@@ -2,7 +2,7 @@ import { jsPDF } from 'jspdf';
 import { LUT_TEXT, RODTEP_TEXT, exportCalc, type ExportInvoice, type PartyBlock } from '../data/trade';
 
 /**
- * The three documents one export entry produces, as on Ishita: Export Invoice, Commercial Invoice
+ * The three documents one export entry produces: Export Invoice, Commercial Invoice
  * and Packing List. Drawn in the browser on A4 with plain boxes so they print like the originals.
  */
 export type ExportDoc = 'EXPORT' | 'COMMERCIAL' | 'PACKING';

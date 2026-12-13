@@ -1,6 +1,6 @@
 /**
- * Sample modules modelled on the Ishita SME ERP (brass hardware): gres filling, plating analytics, packing invoices and the client
- * portal. Browser-only data via demoStore; the maths mirrors Ishita's screens.
+ * Brass hardware modules: item master, gres filling, plating analytics, packing invoices and the client
+ * portal. Data via demoStore.
  */
 import { collection } from './demoStore';
 import { iso } from './hr';
@@ -21,7 +21,7 @@ export interface Item {
 
 const lab = (base: number) => Object.fromEntries(FINISHES.map((f, i) => [f, base + i * 6]));
 
-export const items = collection<Item>('ishita.items', () => [
+export const items = collection<Item>('brass.items', () => [
   { id: 1, name: 'Tower Bolt', category: 'Bolts', pcsPerBox: 12, boxPerCarton: 20, labour: lab(55),
     sizes: [{ inch: '4"', mm: '100mm', dozWeight: 0.84, pcsWeight: 0.07 }, { inch: '6"', mm: '150mm', dozWeight: 1.26, pcsWeight: 0.105 }, { inch: '8"', mm: '200mm', dozWeight: 1.68, pcsWeight: 0.14 }] },
   { id: 2, name: 'Door Handle', category: 'Handles', pcsPerBox: 6, boxPerCarton: 12, labour: lab(70),
@@ -62,7 +62,7 @@ export const gresCalc = (g: Gres) => {
   return { netKg, amount, returnedKg, pendingKg: Math.max(0, r3(netKg - returnedKg)), complete: returnedKg >= netKg - 0.001 };
 };
 
-export const gres = collection<Gres>('ishita.gres', () => {
+export const gres = collection<Gres>('brass.gres', () => {
   const r = rng(23);
   const list = items.all();
   return Array.from({ length: 16 }, (_, i) => {
@@ -87,7 +87,7 @@ export interface PackLine {
 }
 export interface PackingInvoice { id: number; invoiceNo: string; date: string; party: string; lines: PackLine[] }
 
-/** Ishita's packing-sheet formulas, line by line. */
+/** The packing-sheet formulas, line by line. */
 export function packCalc(l: PackLine) {
   const totalPc = l.box * l.pc;
   const rsKg = l.scrap + l.labour;
@@ -98,7 +98,7 @@ export function packCalc(l: PackLine) {
   return { totalPc, rsKg, ratePc, totalRs, totalKg, asPerDozWeight, loss: totalKg - asPerDozWeight };
 }
 
-export const packing = collection<PackingInvoice>('ishita.packing', () => {
+export const packing = collection<PackingInvoice>('brass.packing', () => {
   const r = rng(37);
   const list = items.all();
   return Array.from({ length: 12 }, (_, i) => ({
@@ -124,12 +124,12 @@ export type RequestStatus = 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'DISP
 export interface RequestLine { itemId: number; size: string; finish: string; qtyPc: number }
 export interface OrderRequest { id: number; clientId: number; date: string; lines: RequestLine[]; note: string; status: RequestStatus; reply?: string }
 
-export const clients = collection<Client>('ishita.clients', () => CUSTOMERS.map((c, i) => {
+export const clients = collection<Client>('brass.clients', () => CUSTOMERS.map((c, i) => {
   const [company, city] = c.split(', ');
   return { id: i + 1, company, city, contact: ['Rakesh', 'Hitesh', 'Mehul', 'Jayesh', 'Sandeep'][i], phone: `98${String(25000000 + i * 1234567).slice(0, 8)}`, login: company.toLowerCase().split(' ')[0], active: i !== 4 };
 }));
 
-export const requests = collection<OrderRequest>('ishita.requests', () => [
+export const requests = collection<OrderRequest>('brass.requests', () => [
   { id: 1, clientId: 1, date: daysAgo(0), status: 'PENDING_APPROVAL', note: 'Urgent for Diwali stock', lines: [{ itemId: 2, size: '8" (200mm)', finish: 'Antq.', qtyPc: 600 }, { itemId: 1, size: '6" (150mm)', finish: 'S.S.', qtyPc: 1200 }] },
   { id: 2, clientId: 3, date: daysAgo(1), status: 'PENDING_APPROVAL', note: '', lines: [{ itemId: 4, size: '1" (25mm)', finish: 'PVD Gold', qtyPc: 2400 }] },
   { id: 3, clientId: 2, date: daysAgo(3), status: 'APPROVED', note: '', reply: 'Ready in 10 days', lines: [{ itemId: 3, size: '4" (100mm)', finish: 'S.S.', qtyPc: 3000 }] },

@@ -37,7 +37,7 @@ const JobRejection: React.FC = () => {
       </div>
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-line p-4">
-          <SearchBox value={search} onChange={setSearch} placeholder="Search contractor, item or PBI-" />
+          <SearchBox value={search} onChange={setSearch} placeholder="Search contractor, item or JW-" />
           <Select className="field h-9 w-[200px]" value={who} onChange={e => setWho(Number(e.target.value))}>
             <option value={0}>All contractors</option>
             {people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}

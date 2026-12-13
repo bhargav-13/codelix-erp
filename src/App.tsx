@@ -4,10 +4,12 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { BlackModeProvider, useBlackMode } from './contexts/BlackModeContext';
 import { SettingsProvider } from './app/settings';
 import AppShell from './app/AppShell';
+import StoreGate from './app/StoreGate';
 import Login from './app/pages/Login';
 import Settings from './app/pages/Settings';
 import Dashboard from './app/pages/Dashboard';
 import Parties from './app/pages/Parties';
+import Users from './app/pages/Users';
 import Orders from './app/pages/sales/Orders';
 import Invoices from './app/pages/sales/Invoices';
 import Payments from './app/pages/sales/Payments';
@@ -71,7 +73,9 @@ function App() {
             path="/"
             element={
               <PrivateRoute>
-                <AppShell />
+                <StoreGate>
+                  <AppShell />
+                </StoreGate>
               </PrivateRoute>
             }
           >
@@ -128,6 +132,7 @@ function App() {
             <Route path="purchase" element={<Purchase />} />
             <Route path="rejection" element={<Rejection />} />
             <Route path="cashflow" element={<Cashflow />} />
+            <Route path="users" element={<Users />} />
             <Route path="settings" element={<Settings />} />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Route>

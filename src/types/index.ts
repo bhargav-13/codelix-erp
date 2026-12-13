@@ -892,3 +892,86 @@ export interface CashflowCloseDayResponse {
   carryForwardAmount: number;
   carryForwardType: string | null;
 }
+
+// Party Account Types (/api/v1/payments/accounts): what a party was billed, has paid and still owes
+export interface AccountSide {
+  /** Balance from before the ERP */
+  opening: number;
+  /** What is still due on the opening balance */
+  openingDue: number;
+  /** Opening balance plus every order */
+  billed: number;
+  received: number;
+  due: number;
+}
+
+export interface PartyAccountSummary {
+  partyId: number;
+  partyName: string;
+  whatsappNo?: string | null;
+  partyFloor?: PaymentFloor | null;
+  orderCount: number;
+  /** GST bills */
+  official: AccountSide;
+  /** Cash bills */
+  offline: AccountSide;
+  totalDue: number;
+  /** Still due from before this month */
+  aagluDue: number;
+  /** Still due on this month's orders */
+  chaluDue: number;
+  lastPaymentDate?: string | null;
+  lastPaymentAmount?: number | null;
+}
+
+export interface AccountOrderSide {
+  total: number;
+  received: number;
+  due: number;
+}
+
+export interface AccountOrder {
+  orderId: number;
+  orderDate: string;
+  dispatchDate?: string | null;
+  floor?: PaymentFloor | null;
+  official: AccountOrderSide;
+  offline: AccountOrderSide;
+}
+
+export interface ReceiptAllocation {
+  /** The order this part paid; left out for the opening balance */
+  orderId?: number | null;
+  orderDate?: string | null;
+  amount: number;
+}
+
+export interface PaymentReceipt {
+  id: number;
+  partyId: number;
+  mode: BillingType;
+  amount: number;
+  receivedDate: string;
+  note?: string | null;
+  floor?: PaymentFloor | null;
+  recordedBy?: string | null;
+  recordedAt?: string | null;
+  allocations: ReceiptAllocation[];
+}
+
+export interface PartyAccount {
+  summary: PartyAccountSummary;
+  orders: AccountOrder[];
+  receipts: PaymentReceipt[];
+}
+
+export interface PaymentReceiptRequest {
+  mode: BillingType;
+  amount: number;
+  /** yyyy-mm-dd, not in the future */
+  receivedDate: string;
+  note?: string;
+  floor?: PaymentFloor;
+  /** What this payment pays; left out, it pays the oldest dues first */
+  allocations?: ReceiptAllocation[];
+}

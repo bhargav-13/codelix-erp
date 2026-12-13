@@ -1,14 +1,15 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   Banknote, Boxes, Building2, Droplets, PackageCheck, Store, CalendarCheck, ClipboardList, Factory, FileText, Flame, Gauge, Globe, Handshake, Home, LayoutDashboard,
-  Layers, Package, Receipt, ScanFace, Settings, ShoppingCart, Tags, Trash2, Truck, Undo2, Users, Wallet, Warehouse, BellRing, Hammer, Sparkles, Clock, Ban,
+  Layers, Package, Receipt, ScanFace, Settings, ShoppingCart, Tags, Trash2, Truck, Undo2, Users, Wallet, Warehouse, BellRing, Hammer, Sparkles, Clock, Ban, UserCog,
 } from 'lucide-react';
 
 /**
- * Where a module's data comes from.
- *  live — the existing 4bitx backend (api.4bitx.com) through src/api/*
- *  demo — browser-only sample data (src/app/data/*), no backend needed
- * Only shown on the Settings → Data sources screen, never in the sidebar.
+ * How a module reaches the server. Both kinds are saved on the server and shared by every user.
+ *  live — its own backend API through src/api/*
+ *  demo — the generic document store through src/app/data/demoStore.ts; these come with sample
+ *         records that Settings can restore or clear
+ * Only used on the Settings → Data screen, never in the sidebar.
  */
 export type Source = 'live' | 'demo';
 
@@ -17,6 +18,8 @@ export interface NavItem {
   path: string;
   icon: LucideIcon;
   source: Source;
+  /** Shows a small "AI" badge in the sidebar: the screen uses on-device face recognition. */
+  ai?: boolean;
 }
 
 export interface NavGroup {
@@ -82,8 +85,8 @@ const NAV_FULL: NavGroup[] = [
     label: 'People',
     items: [
       { label: 'Employees', path: '/hr/employees', icon: Users, source: 'demo' },
-      { label: 'Attendance', path: '/hr/attendance', icon: CalendarCheck, source: 'demo' },
-      { label: 'Face kiosk', path: '/hr/kiosk', icon: ScanFace, source: 'demo' },
+      { label: 'Attendance', path: '/hr/attendance', icon: CalendarCheck, source: 'demo', ai: true },
+      { label: 'Face kiosk', path: '/hr/kiosk', icon: ScanFace, source: 'demo', ai: true },
       { label: 'Leave', path: '/hr/leave', icon: Clock, source: 'demo' },
       { label: 'Payroll', path: '/hr/payroll', icon: Banknote, source: 'demo' },
     ],
@@ -96,7 +99,10 @@ const NAV_FULL: NavGroup[] = [
   },
   {
     label: 'System',
-    items: [{ label: 'Settings', path: '/settings', icon: Settings, source: 'demo' }],
+    items: [
+      { label: 'Users', path: '/users', icon: UserCog, source: 'live' },
+      { label: 'Settings', path: '/settings', icon: Settings, source: 'demo' },
+    ],
   },
 ];
 
@@ -111,3 +117,6 @@ export const NAV: NavGroup[] = NAV_FULL
   .filter(g => g.items.length > 0);
 
 export const ALL_ITEMS = NAV.flatMap(g => g.items.map(i => ({ ...i, group: g.label })));
+
+/** Every routed module, hidden ones included: the help drawer explains a page even when it is off the sidebar. */
+export const EVERY_ITEM = NAV_FULL.flatMap(g => g.items.map(i => ({ ...i, group: g.label })));

@@ -1,11 +1,37 @@
 import PartyApi from '../api-client/order-management/src/api/PartyApi';
 import { promisify } from '../lib/apiConfig';
+// Plain HTTP client for calls where the generated one (older than the backend) would lose fields
+import { apiClient as http } from './client';
 import type { Party, OrderByPartyResponse } from '../types';
 
 // Import shared API client (configured with auth interceptor)
 import ApiClient from '../api-client/inventory/src/ApiClient';
 const apiClient = ApiClient.instance;
 const generatedPartyApi = new PartyApi(apiClient);
+
+const money = (v: unknown): number => {
+    const n = typeof v === 'number' ? v : Number(v);
+    return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
+};
+
+// The party exactly as the server holds it, including the fields the generated model does not know.
+interface RawParty {
+    id?: number;
+    name?: string;
+    officialAmount?: number | null;
+    offlineAmount?: number | null;
+    floor?: string | null;
+    whatsappNo?: string | null;
+    city?: string | null;
+}
+const rawParty = async (id: number): Promise<RawParty> => (await http.get<RawParty>(`/api/v1/parties/${id}`)).data ?? {};
+
+// A PUT replaces the whole party, so its unit, WhatsApp number and city go back unchanged.
+const savedFields = (raw: RawParty) => ({
+    ...(raw.floor ? { floor: raw.floor } : {}),
+    ...(raw.whatsappNo ? { whatsappNo: raw.whatsappNo } : {}),
+    ...(raw.city ? { city: raw.city } : {}),
+});
 
 // Type conversion helpers
 const convertToParty = (orderParty: any): Party => ({
@@ -52,11 +78,30 @@ export const partyApi = {
             generatedPartyApi.createParty(convertToNewOrderParty(data), cb)
         ).then(convertToParty),
 
-    // Update existing party
-    updateParty: (id: number, data: { name: string; officialAmount: number; offlineAmount: number }): Promise<Party> =>
-        promisify<any>(cb =>
-            generatedPartyApi.updateParty(id, convertToNewOrderParty(data), cb)
-        ).then(convertToParty),
+    // Update existing party. officialAmount / offlineAmount are the stored totals
+    // (opening balance plus every order billed), not the opening balance: use editParty for that.
+    updateParty: async (id: number, data: { name: string; officialAmount: number; offlineAmount: number }): Promise<Party> => {
+        const raw = await rawParty(id);
+        const res = await http.put(`/api/v1/parties/${id}`, { ...savedFields(raw), ...convertToNewOrderParty(data) });
+        return convertToParty(res.data ?? {});
+    },
+
+    // Rename a party and/or move its opening balance by the given change. The server stores the
+    // opening balance and the orders billed as one amount per side, so the change is applied to the
+    // amounts as they are right now: what the party's orders added stays untouched.
+    editParty: async (
+        id: number,
+        data: { name: string; officialOpeningChange?: number; offlineOpeningChange?: number },
+    ): Promise<Party> => {
+        const raw = await rawParty(id);
+        const res = await http.put(`/api/v1/parties/${id}`, {
+            ...savedFields(raw),
+            name: data.name,
+            officialAmount: money(money(raw.officialAmount) + money(data.officialOpeningChange)),
+            offlineAmount: money(money(raw.offlineAmount) + money(data.offlineOpeningChange)),
+        });
+        return convertToParty(res.data ?? {});
+    },
 
     // Delete party
     deleteParty: (id: number): Promise<void> =>

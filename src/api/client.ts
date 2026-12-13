@@ -14,12 +14,9 @@ class ApiClient {
       },
     });
 
-    // Request interceptor — block all requests in black mode
+    // Request interceptor — attach the signed-in user's token
     this.client.interceptors.request.use(
       (config: InternalAxiosRequestConfig) => {
-        if (localStorage.getItem('_bm') === '1') {
-          return Promise.reject(Object.assign(new Error('offline'), { config, response: undefined }));
-        }
         const token = localStorage.getItem('accessToken');
         if (token && config.headers) {
           config.headers.Authorization = `Bearer ${token}`;

@@ -22,7 +22,7 @@ const blankJob = (): JobDraft => ({ contractorId: 0, itemId: 0, date: today(), q
 
 /**
  * Add / edit a job. A new lot for a contractor + item that is already in process is added to that job
- * as another sent lot (Parmeshwari averages the rates by weight), instead of opening a second job.
+ * as another sent lot (the rates are averaged by weight), instead of opening a second job.
  */
 const JobForm: React.FC<{ job: Job | null; open: boolean; onClose: () => void }> = ({ job, open, onClose }) => {
   const people = contractors.use();
@@ -317,7 +317,7 @@ const ChromeForm: React.FC<{ target: { job: Job; ret: JobReturn } | null; onClos
 
 /* ----------------------------- Delete impact ----------------------------- */
 
-/** Shows what deleting a job takes with it; a job whose plated goods went back into stock can't be deleted. */
+/** Shows what deleting a job takes with it; a job whose plated goods came back with a stock note can't be deleted. */
 const DeleteJob: React.FC<{ job: Job | null; onClose: () => void }> = ({ job, onClose }) => {
   const lots = chromeLots.use();
   if (!job) return null;
@@ -341,7 +341,7 @@ const DeleteJob: React.FC<{ job: Job | null; onClose: () => void }> = ({ job, on
         )}
         {inStock.length > 0 && (
           <div className="mt-3 rounded-lg bg-red-500/12 p-3 text-[13px] text-red-600 dark:text-red-400">
-            Can't delete: {inStock.length} plated lot{inStock.length > 1 ? 's were' : ' was'} added to stock ({inStock.map(l => l.back!.stockItem).join(', ')}). Delete that chrome return first.
+            Can't delete: {inStock.length} plated lot{inStock.length > 1 ? 's have' : ' has'} a return with a stock note ({inStock.map(l => l.back!.stockItem).join(', ')}). Delete that chrome lot first.
           </div>
         )}
         <div className="mt-5 flex justify-end gap-2">
@@ -551,8 +551,11 @@ const Subcontracting: React.FC = () => {
 
   // Keep open drawers showing the latest copy of the job after each save.
   const fresh = (j: Job) => all.find(x => x.id === j.id) ?? j;
-  const retTarget = useMemo(() => ret && { job: fresh(ret.job), ret: ret.ret }, [ret, all]); // eslint-disable-line react-hooks/exhaustive-deps
-  const chromeTarget = useMemo(() => chrome && { job: fresh(chrome.job), ret: chrome.ret }, [chrome, all]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Depend on the one job, not the whole list: another user's save to a different job must not reset an open form.
+  const retJob = ret ? fresh(ret.job) : null;
+  const retTarget = useMemo(() => ret && retJob && { job: retJob, ret: ret.ret }, [ret, retJob]);
+  const chromeJob = chrome ? fresh(chrome.job) : null;
+  const chromeTarget = useMemo(() => chrome && chromeJob && { job: chromeJob, ret: chrome.ret }, [chrome, chromeJob]);
   const formJob = useMemo(() => (form?.job ? fresh(form.job) : null), [form, all]); // eslint-disable-line react-hooks/exhaustive-deps
   const rejectJob = useMemo(() => rejecting && fresh(rejecting), [rejecting, all]); // eslint-disable-line react-hooks/exhaustive-deps
   const chitthi = (j: Job) => {

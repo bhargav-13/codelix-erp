@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import type { StockItem } from '../types';
 import './ProductDetailModal.css';
 
+/** Digits of the number behind "Call to Order" and "WhatsApp"; the buttons are hidden when it is not set. */
+const CONTACT_PHONE = String(import.meta.env.VITE_CONTACT_PHONE ?? '').replace(/\D/g, '');
+
 interface ProductDetailModalProps {
   product: StockItem;
   onClose: () => void;
@@ -138,9 +141,9 @@ const ProductDetailModal: React.FC<ProductDetailModalProps> = ({ product, onClos
               </div>
             </div>
 
-            <div className="product-actions">
+            {CONTACT_PHONE && <div className="product-actions">
               <a
-                href={`tel:+919876543210`}
+                href={`tel:+${CONTACT_PHONE}`}
                 className="action-btn primary-action"
               >
                 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor">
@@ -149,7 +152,7 @@ const ProductDetailModal: React.FC<ProductDetailModalProps> = ({ product, onClos
                 Call to Order
               </a>
               <a
-                href={`https://wa.me/919876543210?text=Hi, I'm interested in ${encodeURIComponent(product.product.productName)}`}
+                href={`https://wa.me/${CONTACT_PHONE}?text=Hi, I'm interested in ${encodeURIComponent(product.product.productName)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="action-btn secondary-action"
@@ -159,7 +162,7 @@ const ProductDetailModal: React.FC<ProductDetailModalProps> = ({ product, onClos
                 </svg>
                 WhatsApp
               </a>
-            </div>
+            </div>}
 
             <div className="product-note">
               <p>💡 <strong>Note:</strong> Contact us for bulk orders, custom requirements, or any queries about this product.</p>

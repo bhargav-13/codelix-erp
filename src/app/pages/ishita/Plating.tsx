@@ -9,8 +9,8 @@ interface Lot { id: string; party: string; no: string; date: string; what: strin
 interface Vendor { name: string; lots: Lot[]; netKg: number; backKg: number; pendingKg: number; amount: number; open: number; avgDays: number | null }
 
 /**
- * Party / vendor-wise analytics, as on Ishita's plating screens: in-side job work
- * (own plating shop), out-side job work (vendors) and gres, all from the sample store.
+ * Party / vendor-wise plating analytics: in-side job work
+ * (own plating shop), out-side job work (vendors) and gres, all from the document store.
  */
 export type PlatingScope = 'INHOUSE' | 'OUTSIDE' | 'GRES';
 const TITLES: Record<PlatingScope, [string, string]> = {

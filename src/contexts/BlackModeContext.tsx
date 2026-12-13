@@ -1,42 +1,29 @@
-import React, { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import React, { createContext, useContext, type ReactNode } from 'react';
 
+/**
+ * The old offline "black mode" is retired: it always reports off and nothing can switch it on.
+ * The provider, hook and type keep their names so existing callers compile unchanged.
+ */
 interface BlackModeContextType {
   isBlackMode: boolean;
   activateBlackMode: () => void;
   deactivateBlackMode: () => void;
 }
 
+const noop = () => {};
+const OFF: BlackModeContextType = { isBlackMode: false, activateBlackMode: noop, deactivateBlackMode: noop };
+
 const BlackModeContext = createContext<BlackModeContextType | undefined>(undefined);
 
-const BM_STORE_KEY = '_bm';
+// Clear what an older build may have left behind in this browser.
+try {
+  localStorage.removeItem('_bm');
+  document.documentElement.classList.remove('bm-active');
+} catch { /* storage blocked */ }
 
-export const BlackModeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [isBlackMode, setIsBlackMode] = useState(() => localStorage.getItem(BM_STORE_KEY) === '1');
-
-  useEffect(() => {
-    if (isBlackMode) {
-      document.documentElement.classList.add('bm-active');
-    } else {
-      document.documentElement.classList.remove('bm-active');
-    }
-  }, [isBlackMode]);
-
-  const activateBlackMode = () => {
-    localStorage.setItem(BM_STORE_KEY, '1');
-    setIsBlackMode(true);
-  };
-
-  const deactivateBlackMode = () => {
-    localStorage.removeItem(BM_STORE_KEY);
-    setIsBlackMode(false);
-  };
-
-  return (
-    <BlackModeContext.Provider value={{ isBlackMode, activateBlackMode, deactivateBlackMode }}>
-      {children}
-    </BlackModeContext.Provider>
-  );
-};
+export const BlackModeProvider: React.FC<{ children: ReactNode }> = ({ children }) => (
+  <BlackModeContext.Provider value={OFF}>{children}</BlackModeContext.Provider>
+);
 
 export const useBlackMode = () => {
   const context = useContext(BlackModeContext);

@@ -1,13 +1,54 @@
 import React, { useState } from 'react';
-import { Database, ImagePlus, RotateCcw } from 'lucide-react';
-import { resetDemoData } from '../data/demoStore';
+import { Database, Eraser, ImagePlus, RotateCcw } from 'lucide-react';
+import { clearDemoData, resetDemoData, useStoreStatus } from '../data/demoStore';
 import { NAV } from '../nav';
 import { ACCENTS, useSettings, type CompanySettings } from '../settings';
-import { Badge, Button, Card, Field, PageHeader, Select, cx, toast } from '../ui';
+import { Badge, Button, Card, Field, Modal, PageHeader, Select, cx, toast } from '../ui';
+
+/** The two data actions. On the server they change the shared data for every user, so each asks first. */
+const DATA_ACTIONS = {
+  restore: {
+    title: 'Restore sample data?',
+    message: (who: string) => `The sample records come back in the marked modules, and everything entered in those modules since then is removed, ${who}. This cannot be undone.`,
+    confirm: 'Yes, restore',
+    done: 'Sample data restored',
+    run: () => resetDemoData(),
+  },
+  blank: {
+    title: 'Start with blank data?',
+    message: (who: string) => `The marked modules are emptied ${who}, so you can enter your own records. What is in them now cannot be brought back, but the sample records can be restored later.`,
+    confirm: 'Yes, clear them',
+    done: 'The marked modules are now blank',
+    run: () => clearDemoData(),
+  },
+} as const;
+type DataAction = keyof typeof DATA_ACTIONS;
 
 const Settings: React.FC = () => {
   const { settings, update } = useSettings();
-  const [confirmReset, setConfirmReset] = useState(false);
+  const store = useStoreStatus();
+  const [asking, setAsking] = useState<DataAction | null>(null);
+  const [busy, setBusy] = useState(false);
+  // The dialog keeps its text while it fades out.
+  const [lastAsked, setLastAsked] = useState<DataAction>('restore');
+  const ask = (a: DataAction) => { setLastAsked(a); setAsking(a); };
+  const dialog = DATA_ACTIONS[asking ?? lastAsked];
+
+  const runAction = async () => {
+    if (!asking) return;
+    const action = DATA_ACTIONS[asking];
+    setBusy(true);
+    try {
+      await action.run();
+      toast.ok(action.done);
+      setAsking(null);
+    } catch (e) {
+      const status = (e as { response?: { status?: number } } | null)?.response?.status;
+      toast.err(status === 403 ? 'Only an admin or owner can do this' : 'Could not finish. Check the connection and try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const onLogo = (file?: File) => {
     if (!file) return;
@@ -53,6 +94,7 @@ const Settings: React.FC = () => {
                 {settings.logoDataUrl && <Button size="sm" variant="ghost" onClick={() => update({ logoDataUrl: undefined })}>Remove</Button>}
               </div>
             </Field>
+            <p className="text-[12px] text-ink-3">The name, logo and colour are remembered on this device. Set them again on another computer or phone.</p>
           </div>
         </Card>
 
@@ -83,36 +125,50 @@ const Settings: React.FC = () => {
           </div>
         </Card>
 
-        <Card
-          title={<span className="flex items-center gap-2"><Database size={16} /> Data sources</span>}
-          className="xl:col-span-2"
-          action={
-            confirmReset ? (
-              <div className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => setConfirmReset(false)}>Cancel</Button>
-                <Button size="sm" variant="danger" onClick={() => { resetDemoData(); setConfirmReset(false); toast.ok('Sample data restored'); }}>
-                  Yes, reset
-                </Button>
-              </div>
-            ) : (
-              <Button size="sm" variant="outline" icon={<RotateCcw size={14} />} onClick={() => setConfirmReset(true)}>Reset sample data</Button>
-            )
-          }
-        >
-          <p className="px-5 text-ink-2">
-            <b>Live</b> modules read and write the company server. <b>Sample</b> modules keep their data in this browser only;
-            resetting restores their starting data and never touches live records.
-          </p>
-          <div className="grid gap-x-8 gap-y-1 p-5 sm:grid-cols-2 lg:grid-cols-3">
-            {NAV.flatMap(g => g.items).filter(i => i.path !== '/settings').map(i => (
-              <div key={i.path} className="flex items-center justify-between border-b border-line py-2">
-                <span className="flex items-center gap-2"><i.icon size={15} className="text-ink-3" /> {i.label}</span>
-                <Badge tone={i.source === 'live' ? 'green' : 'blue'}>{i.source === 'live' ? 'Live' : 'Sample'}</Badge>
-              </div>
-            ))}
+        <Card title={<span className="flex items-center gap-2"><Database size={16} /> Data</span>} className="xl:col-span-2">
+          <div className="flex flex-col gap-2 px-5 text-ink-2">
+            <p>
+              {store.serverBacked
+                ? 'Every module saves to the company server, so the whole team sees the same data on any computer or phone.'
+                : 'This device is not connected to the company server right now. The marked modules are working from the copy on this device; what you enter in them here is not shared with the team.'}
+            </p>
+            <p>
+              Modules marked <i className="mx-0.5 inline-block h-1.5 w-1.5 rounded-full bg-accent align-middle" /> come with sample records to explore.{' '}
+              <b className="font-medium text-ink">Restore sample data</b> brings those records back;{' '}
+              <b className="font-medium text-ink">Start with blank data</b> empties those modules so you can enter your own.
+              Neither touches the other modules.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 px-5 pt-4">
+            <Button size="sm" variant="outline" icon={<RotateCcw size={14} />} onClick={() => ask('restore')}>Restore sample data</Button>
+            <Button size="sm" variant="outline" icon={<Eraser size={14} />} onClick={() => ask('blank')}>Start with blank data</Button>
+          </div>
+          <div className="grid gap-x-8 gap-y-1 p-5 sm:grid-cols-2 2xl:grid-cols-3">
+            {NAV.flatMap(g => g.items).filter(i => i.path !== '/settings').map(i => {
+              const local = i.source === 'demo' && !store.serverBacked;
+              return (
+                <div key={i.path} className="flex items-center justify-between gap-2 border-b border-line py-2">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <i.icon size={15} className="shrink-0 text-ink-3" />
+                    <span className="truncate">{i.label}</span>
+                    {i.source === 'demo' && <i title="Comes with sample records" className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />}
+                  </span>
+                  <span className="shrink-0"><Badge tone={local ? 'amber' : 'green'}>{local ? 'On this device' : 'Saved on server'}</Badge></span>
+                </div>
+              );
+            })}
           </div>
         </Card>
       </div>
+
+      <Modal open={asking !== null} onClose={() => { if (!busy) setAsking(null); }}>
+        <h2 className="text-[16px] font-semibold">{dialog.title}</h2>
+        <p className="mt-2 text-ink-2">{dialog.message(store.serverBacked ? 'for every user' : 'on this device')}</p>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button variant="outline" onClick={() => setAsking(null)} disabled={busy}>Cancel</Button>
+          <Button variant="danger" onClick={runAction} loading={busy}>{dialog.confirm}</Button>
+        </div>
+      </Modal>
     </>
   );
 };

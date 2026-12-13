@@ -31,7 +31,7 @@ const Requests: React.FC = () => {
 
   const act = (r: OrderRequest, status: RequestStatus) => {
     requests.update(r.id, { status, reply: reply.trim() || r.reply });
-    toast.ok(`${STATUS[status].label} — ${company(r.clientId)} will see it in their app`);
+    toast.ok(`${STATUS[status].label} — shown under ${company(r.clientId)} in the Client app preview`);
     setViewing(null);
   };
 
@@ -97,7 +97,7 @@ const Clients: React.FC = () => {
     if (!form.company.trim() || !form.login.trim()) { toast.err('Company and login ID are required'); return; }
     if (editing === 'new') clients.create(form);
     else if (editing) clients.update(editing.id, form);
-    toast.ok(editing === 'new' ? 'Client account created' : 'Client updated');
+    toast.ok(editing === 'new' ? 'Client added' : 'Client updated');
     setEditing(null);
   };
 
@@ -129,7 +129,7 @@ const Clients: React.FC = () => {
             <Field label="City"><input className="field" value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} /></Field>
             <Field label="Login ID"><input className="field" value={form.login} onChange={e => setForm({ ...form, login: e.target.value.toLowerCase().replace(/\s/g, '') })} /></Field>
           </div>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={form.active} onChange={e => setForm({ ...form, active: e.target.checked })} /> Can log in to the client app</label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={form.active} onChange={e => setForm({ ...form, active: e.target.checked })} /> Active — shown in the Client app preview</label>
         </div>
       </Drawer>
     </>
@@ -179,7 +179,7 @@ const ClientApp: React.FC = () => {
           <Select className="field h-8 w-[220px]" value={clientId} onChange={e => { setClientId(Number(e.target.value)); setCart([]); }}>
             {cl.map(c => <option key={c.id} value={c.id}>{c.company}</option>)}
           </Select>
-          <span className="text-ink-2">— this is what {me.contact} sees after logging in to {settings.companyName}.</span>
+          <span className="text-ink-2">— the ordering screen {me.contact} would use for {settings.companyName}. Separate client sign-in is not part of this demo.</span>
         </div>
         <div className="mb-3 flex flex-wrap gap-2">
           {['', ...categories].map(c => (
@@ -254,7 +254,7 @@ const ClientPortal: React.FC = () => {
   const waiting = useMemo(() => reqs.filter(r => r.status === 'PENDING_APPROVAL').length, [reqs]);
   return (
     <>
-      <PageHeader title="Client portal" subtitle="Customers browse your catalogue and send order requests; you approve them here."
+      <PageHeader title="Client portal" subtitle="Customers' order requests, approved here. The Client app tab previews their ordering screen."
         actions={<Tabs value={tab} onChange={setTab} tabs={[{ id: 'requests', label: 'Order requests' }, { id: 'clients', label: 'Clients' }, { id: 'app', label: 'Client app' }]} />} />
       {tab !== 'app' && (
         <div className="mb-4 grid grid-cols-2 gap-4 xl:grid-cols-4">

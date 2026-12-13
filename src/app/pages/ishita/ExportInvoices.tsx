@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, FileDown, Plus, Trash2 } from 'lucide-react';
 import {
-  CURRENCY_SYMBOL, INCOTERMS, LUT_TEXT, RODTEP_TEXT, blankExport, exportCalc, exportInvoices,
+  CURRENCY_SYMBOL, INCOTERMS, LUT_TEXT, RODTEP_TEXT, blankExport, exportCalc, exportInvoices, fySuffix,
   type Currency, type ExportInvoice, type ExportItem, type PartyBlock,
 } from '../../data/trade';
 import { DOC_TITLE, downloadExportDoc, type ExportDoc } from '../../pdf/exportDocs';
@@ -194,10 +194,8 @@ const ExportInvoices: React.FC = () => {
 
   const usd = all.filter(i => i.currency === 'USD').reduce((s, i) => s + exportCalc(i).value, 0);
   const eur = all.filter(i => i.currency === 'EURO').reduce((s, i) => s + exportCalc(i).value, 0);
-  const nextNo = () => {
-    const y = new Date().getFullYear() % 100;
-    return `II/EXP/${all.length + 25}-${y + 1}`;
-  };
+  // Next number after the highest one in use, so a deleted invoice does not make two share a number.
+  const nextNo = () => `EXP/${all.reduce((m, i) => Math.max(m, Number(/(\d+)-\d+$/.exec(i.invoiceNo)?.[1]) || 0), 24) + 1}-${fySuffix()}`;
   return (
     <>
       <PageHeader title="Export invoices" subtitle="Export, commercial and packing-list invoices — one entry makes all three."

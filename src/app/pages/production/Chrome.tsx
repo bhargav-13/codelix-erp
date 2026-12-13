@@ -30,7 +30,7 @@ const ReturnForm: React.FC<{ lot: ChromeLot | null; onClose: () => void }> = ({ 
     const c = job ? jobCalc(job) : null;
     setDate(today()); setGross(0); setPacks([newPack('PETI')]); setRemark(''); setToStock(true); setPcs(0);
     setStockItem(`${itemName(job?.itemId ?? 0)} (Chrome)`); setFloor('GROUND_FLOOR');
-    // Cost per kg of the finished item = material + job work + plating, as Parmeshwari works it out.
+    // Cost per kg of the finished item = material + job work + plating.
     setRate(Number(((c?.price ?? 0) + (c?.jobPay ?? 0) + lot.rate).toFixed(2)));
   }, [lot]);
   if (!lot) return null;
@@ -45,7 +45,7 @@ const ReturnForm: React.FC<{ lot: ChromeLot | null; onClose: () => void }> = ({ 
       back: { date, gross, packs: packs.filter(p => p.count > 0), rate, remark: remark.trim() || undefined,
         ...(toStock ? { stockItem: stockItem.trim(), stockUnit: UNIT_LABEL[floor], pcs: pcs || undefined } : {}) },
     });
-    toast.ok(toStock ? 'Return recorded and added to stock' : 'Return recorded');
+    toast.ok(toStock ? 'Return recorded with its stock note' : 'Return recorded');
     onClose();
   };
 
@@ -70,8 +70,9 @@ const ReturnForm: React.FC<{ lot: ChromeLot | null; onClose: () => void }> = ({ 
           <Field label="Remark"><input className="field" value={remark} onChange={e => setRemark(e.target.value)} /></Field>
         </div>
         <div className="space-y-4">
-          <h3 className="font-semibold">Inventory details</h3>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={toStock} onChange={e => setToStock(e.target.checked)} /> Add to inventory</label>
+          <h3 className="font-semibold">Stock note</h3>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={toStock} onChange={e => setToStock(e.target.checked)} /> Note the stock item this goes into</label>
+          <p className="text-[12px] text-ink-3">Kept on this lot for reference. Quantities on the Stock page are not changed — add the item there.</p>
           {toStock && <>
             <Field label="Item name"><input className="field" value={stockItem} onChange={e => setStockItem(e.target.value)} /></Field>
             <div className="grid grid-cols-2 gap-4">
@@ -140,7 +141,7 @@ const LotCard: React.FC<{ lot: ChromeLot; onReturn: () => void; onDelete: () => 
               c.diff < 0 ? 'bg-red-500/12 text-red-600' : c.diff > 0 ? 'bg-emerald-500/12 text-emerald-600' : 'bg-muted')}>
               <span>Difference</span><span>{c.diff > 0 ? '+' : ''}{num(c.diff, 3)} kg</span>
             </div>
-            {lot.back.stockItem && <div className="mt-2 text-[12px] text-ink-3">Added to {lot.back.stockUnit}: {lot.back.stockItem}{lot.back.pcs ? ` · ${num(lot.back.pcs)} pc` : ''}</div>}
+            {lot.back.stockItem && <div className="mt-2 text-[12px] text-ink-3">Stock note — {lot.back.stockUnit}: {lot.back.stockItem}{lot.back.pcs ? ` · ${num(lot.back.pcs)} pc` : ''}</div>}
           </div>
         ) : (
           <div className="grid place-items-center rounded-lg border border-dashed border-line p-4 italic text-ink-3">Pending return</div>
@@ -182,7 +183,7 @@ const Chrome: React.FC = () => {
   const remove = () => {
     if (!deleting) return;
     chromeLots.remove(deleting.id);
-    toast.ok(deleting.back?.stockItem ? 'Chrome lot deleted and its stock taken back out' : 'Chrome lot deleted');
+    toast.ok('Chrome lot deleted');
     setDeleting(null);
   };
 
@@ -241,7 +242,7 @@ const Chrome: React.FC = () => {
       <Presence value={returning}>{l => <ReturnForm lot={l} onClose={() => setReturning(null)} />}</Presence>
       <Confirm open={!!deleting} title={`Delete CRM-${deleting?.id}?`}
         message={deleting?.back?.stockItem
-          ? `This lot's return added ${deleting.back.stockItem} to ${deleting.back.stockUnit}; deleting takes that stock back out.`
+          ? `This lot, its return and its stock note (${deleting.back.stockItem}, ${deleting.back.stockUnit}) will be removed. The Stock page is not changed.`
           : `Lot sent to ${partyName(deleting?.partyId ?? 0)} on ${fmtDate(deleting?.date)} will be removed and the return chunk freed.`}
         onCancel={() => setDeleting(null)} onConfirm={remove} />
       <Drawer open={!!report} title="Crome report" onClose={() => setReport(null)}

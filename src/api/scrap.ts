@@ -168,7 +168,7 @@ export const kevinScrapApi = {
         const url = window.URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = 'kevin-scrap-report.pdf';
+        link.download = 'scrap-book-a-report.pdf';
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -247,7 +247,7 @@ export const jayeshScrapApi = {
         const url = window.URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = 'jayesh-scrap-report.pdf';
+        link.download = 'scrap-book-b-report.pdf';
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);

@@ -10,7 +10,7 @@ const yearAgo = () => { const d = new Date(); d.setFullYear(d.getFullYear() - 1)
 
 interface StmtRow { job: Job; date: string; price: number; jobPay: number; item: string; sent: number; rtDate?: string; rtGross: number; element: string; rejection: number; used: number; net: number; pay: number; value: number }
 
-/** One row per job sent in the period, worked out as on Parmeshwari's contractor statement. */
+/** One row per job sent in the period, worked out as on the contractor statement. */
 function statement(contractorId: number, from: string, to: string, all: Job[]) {
   const rows: StmtRow[] = all
     .filter(j => j.contractorId === contractorId)

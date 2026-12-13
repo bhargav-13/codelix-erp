@@ -11,7 +11,7 @@ const Leave: React.FC = () => {
   const [tab, setTab] = useState('PENDING');
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState<Omit<LeaveRequest, 'id'>>({
-    employeeId: emps[0]?.id ?? 1, type: 'Casual', from: iso(new Date()), to: iso(new Date()), reason: '', status: 'PENDING',
+    employeeId: emps.find(e => e.active)?.id ?? 0, type: 'Casual', from: iso(new Date()), to: iso(new Date()), reason: '', status: 'PENDING',
   });
 
   const rows = list.filter(l => tab === 'ALL' || l.status === tab);
@@ -19,7 +19,7 @@ const Leave: React.FC = () => {
 
   return (
     <>
-      <PageHeader title="Leave" subtitle="Requests and approvals." actions={<Button icon={<Plus size={16} />} onClick={() => setAdding(true)}>New request</Button>} />
+      <PageHeader title="Leave" subtitle="Requests and approvals. Approved leave shows in the attendance register and is paid in payroll." actions={<Button icon={<Plus size={16} />} onClick={() => setAdding(true)}>New request</Button>} />
       <div className="mb-4 grid grid-cols-3 gap-4">
         <Stat label="Waiting for approval" value={list.filter(l => l.status === 'PENDING').length} />
         <Stat label="Approved" value={list.filter(l => l.status === 'APPROVED').length} />
@@ -54,13 +54,15 @@ const Leave: React.FC = () => {
         onClose={() => setAdding(false)}
         footer={<><Button variant="outline" onClick={() => setAdding(false)}>Cancel</Button>
           <Button onClick={() => {
+            if (!form.from || !form.to) { toast.err('Pick the start and end dates'); return; }
             if (form.to < form.from) { toast.err('End date is before start date'); return; }
+            if (!emps.some(e => e.active && e.id === form.employeeId)) { toast.err('Pick an employee'); return; }
             leaves.create(form); setAdding(false); setTab('PENDING'); toast.ok('Request created');
           }}>Submit</Button></>}
       >
         <div className="space-y-4">
           <Field label="Employee">
-            <Select className="field" value={form.employeeId} onChange={e => setForm({ ...form, employeeId: Number(e.target.value) })}>
+            <Select className="field" value={form.employeeId || ''} onChange={e => setForm({ ...form, employeeId: Number(e.target.value) })} placeholder="Pick the employee">
               {emps.filter(e => e.active).map(e => <option key={e.id} value={e.id}>{e.name} ({e.code})</option>)}
             </Select>
           </Field>

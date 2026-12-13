@@ -599,7 +599,7 @@ class ApiClient {
               'description': "Local development server",
             },
             {
-              'url': "https://parmeshwari-erp.duckdns.org",
+              'url': "http://localhost:8080",
               'description': "Production Server",
             }
       ];

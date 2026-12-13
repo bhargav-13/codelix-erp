@@ -10,9 +10,13 @@ export interface CompanySettings {
   dark: boolean;
 }
 
+/** The product's own name: shown on the trial ribbon and in the tour, whatever the company is called. */
+export const PRODUCT_NAME = 'Codelix ERP';
+
 const KEY = 'app:settings';
+const envName = String(import.meta.env.VITE_COMPANY_NAME ?? '').trim();
 const DEFAULTS: CompanySettings = {
-  companyName: '4bitx ERP',
+  companyName: envName || PRODUCT_NAME,
   tagline: 'Manufacturing, simplified',
   industry: 'manufacturing',
   accent: '#4f46e5',
@@ -23,7 +27,10 @@ export const ACCENTS = ['#4f46e5', '#0f766e', '#2563eb', '#c2410c', '#be123c', '
 
 function load(): CompanySettings {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
+    const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+    // A browser that used an older build still holds the previous default name; a name the user typed is kept.
+    if (/^4bit/i.test(String(saved.companyName ?? '')) || !String(saved.companyName ?? '').trim()) delete saved.companyName;
+    return { ...DEFAULTS, ...saved };
   } catch {
     return DEFAULTS;
   }

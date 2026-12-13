@@ -1,23 +1,28 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings as SettingsIcon, Sun, TriangleAlert } from 'lucide-react';
+import { ChevronDown, HelpCircle, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings as SettingsIcon, Sparkles, Sun, TriangleAlert } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useBlackMode } from '../contexts/BlackModeContext';
+import { AiShowcase } from './help/AiShowcase';
+import { HelpDrawer, HelpHint } from './help/HelpDrawer';
+import { helpFor } from './help/helpContent';
+import { hints, seenFlag } from './help/lang';
+import { SyncStatus } from './help/SyncStatus';
+import { useTrial } from './help/trial';
+import { TrialEnded, TrialRibbon } from './help/TrialRibbon';
+import { WelcomeTour } from './help/WelcomeTour';
 import { ALL_ITEMS, NAV } from './nav';
 import { useSettings } from './settings';
 import { cx, Reveal, Toaster } from './ui';
 
-/** The 4bitx mark: four rising bars, drawn in the current text colour. */
+/** The Codelix mark: an open "C" (the same drawing as public/logo.svg), in the current text colour. */
 export const BrandMark: React.FC<{ className?: string }> = ({ className }) => (
-  <svg viewBox="157 78 382 499" className={className} fill="currentColor" aria-hidden="true">
-    <rect x="157" y="278.676" width="83.8" height="143" rx="41.9" />
-    <rect x="256.184" y="211.785" width="83.8" height="209.9" rx="41.9" />
-    <rect x="355.375" y="144.893" width="83.8" height="277.56" rx="41.9" />
-    <rect x="454.559" y="78" width="83.8" height="499" rx="41.9" />
+  <svg viewBox="0 0 64 64" className={className} fill="none" stroke="currentColor" strokeWidth="9" strokeLinecap="round" aria-hidden="true">
+    <path d="M43.3 20.7a16 16 0 1 0 0 22.6" />
   </svg>
 );
 
-/** Company logo: the uploaded one from Settings, else the 4bitx mark on the brand colour. */
+/** Company logo: the uploaded one from Settings, else the "C" mark on the brand colour. */
 export const Logo: React.FC<{ size?: number; className?: string }> = ({ size = 32, className }) => {
   const { settings } = useSettings();
   if (settings.logoDataUrl) {
@@ -27,7 +32,7 @@ export const Logo: React.FC<{ size?: number; className?: string }> = ({ size = 3
     <span
       role="img"
       aria-label={settings.companyName}
-      style={{ width: size, height: size, padding: size * 0.2 }}
+      style={{ width: size, height: size, padding: size * 0.04 }}
       className={cx('grid shrink-0 place-items-center rounded-[28%] bg-accent text-accent-fg shadow-[inset_0_-2px_0_rgb(0_0_0/.12)]', className)}
     >
       <BrandMark className="h-full w-full" />
@@ -159,6 +164,10 @@ const AppShell: React.FC = () => {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('app:nav-collapsed') === '1');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const trial = useTrial();
   // Sidebar sections the user has folded away, remembered per browser.
   const [closed, setClosed] = useState<string[]>(() => {
     try { return JSON.parse(localStorage.getItem('app:nav-closed') || '[]'); } catch { return []; }
@@ -193,6 +202,40 @@ const AppShell: React.FC = () => {
     signOut();
     navigate('/login');
   };
+
+  // First sign-in on this browser: the welcome tour, then the AI showcase once. After that, both open only on request.
+  const who = user?.email || (isBlackMode ? 'owner' : '');
+  const tourSeen = useMemo(() => seenFlag('tour:done', who), [who]);
+  const aiSeen = useMemo(() => seenFlag('ai:shown', who), [who]);
+  // Worked out once per sign-in, so it stays true while the welcome is on screen.
+  const firstRun = useMemo(() => !!who && !(tourSeen.get() && aiSeen.get()), [who, tourSeen, aiSeen]);
+  const [welcomed, setWelcomed] = useState(false);
+  const welcoming = firstRun && !welcomed && !trial.ended;
+  useEffect(() => {
+    if (!firstRun || trial.ended) return;
+    const id = window.setTimeout(() => {
+      if (!tourSeen.get()) setTourOpen(true);
+      else if (!aiSeen.get()) { aiSeen.set(); setAiOpen(true); }
+    }, 700);
+    return () => window.clearTimeout(id);
+  }, [firstRun, trial.ended, tourSeen, aiSeen]);
+  const closeTour = () => {
+    setTourOpen(false);
+    const first = !tourSeen.get();
+    tourSeen.set();
+    if (first && !aiSeen.get()) { aiSeen.set(); window.setTimeout(() => setAiOpen(true), 350); }
+    else setWelcomed(true);
+  };
+  const closeAi = () => { setAiOpen(false); setWelcomed(true); };
+  const openHelp = () => {
+    const route = helpFor(location.pathname)?.path;
+    if (route) hints.mark(route);
+    setHelpOpen(true);
+  };
+  // From the help drawer: let it slide away before the next overlay comes in.
+  const fromHelp = (open: () => void) => () => { setHelpOpen(false); window.setTimeout(open, 220); };
+
+  if (trial.ended) return <TrialEnded onSignOut={logout} />;
 
   const sidebar = (
     <aside
@@ -238,6 +281,9 @@ const AppShell: React.FC = () => {
               >
                 <item.icon size={17} className="shrink-0" />
                 <span className={cx('truncate', collapsed && 'lg:hidden')}>{item.label}</span>
+                {item.ai && (
+                  <span title="Uses face recognition" className={cx('ml-auto shrink-0 rounded bg-accent-soft px-1 text-[9.5px] font-bold leading-[15px] tracking-wide text-accent', collapsed && 'lg:hidden')}>AI</span>
+                )}
               </NavLink>
             ))}
             </Reveal>
@@ -249,8 +295,10 @@ const AppShell: React.FC = () => {
   );
 
   return (
-    <div className="app-root flex h-screen overflow-hidden">
-      <div className="hidden lg:block">{sidebar}</div>
+    <div className="app-root flex h-screen flex-col overflow-hidden">
+      <TrialRibbon trial={trial} />
+      <div className="flex min-h-0 flex-1">
+      <div className="hidden min-h-0 lg:flex">{sidebar}</div>
       {mobileOpen && (
         <div className="fixed inset-0 z-40 flex lg:hidden">
           <div className="fade-in absolute inset-0 bg-black/30" onClick={() => setMobileOpen(false)} />
@@ -259,21 +307,34 @@ const AppShell: React.FC = () => {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface px-3 sm:gap-3 sm:px-4">
           <button className="rounded-md p-1.5 text-ink-2 hover:bg-muted lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu size={18} /></button>
           <NavLink to="/dashboard" className="shrink-0 lg:hidden" aria-label={settings.companyName}><Logo size={28} /></NavLink>
           <button className="hidden rounded-md p-1.5 text-ink-2 hover:bg-muted lg:block" onClick={() => setCollapsed(c => !c)} title="Toggle sidebar (Ctrl+B)">
             {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
           </button>
-          <div className="hidden truncate text-[13px] text-ink-3 sm:block">
+          <div className="hidden min-w-0 truncate text-[13px] text-ink-3 sm:block">
             {current ? <>{current.group} <span className="mx-1">/</span> <span className="text-ink">{current.label}</span></> : null}
           </div>
           <button
             onClick={() => setSearchOpen(true)}
-            className="ml-auto flex h-9 w-full max-w-[260px] items-center gap-2 rounded-lg border border-line bg-bg px-3 text-[13px] text-ink-3"
+            aria-label="Search modules"
+            className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-lg border border-line bg-bg text-[13px] text-ink-3 sm:w-full sm:max-w-[240px] sm:shrink sm:justify-start sm:px-3"
           >
-            <Search size={15} /> <span className="flex-1 text-left">Search modules</span>
-            <kbd className="hidden rounded border border-line px-1.5 font-sans text-[11px] sm:inline">{isMac ? '⌘ K' : 'Ctrl K'}</kbd>
+            <Search size={15} /> <span className="hidden flex-1 text-left sm:block">Search modules</span>
+            <kbd className="hidden rounded border border-line px-1.5 font-sans text-[11px] md:inline">{isMac ? '⌘ K' : 'Ctrl K'}</kbd>
+          </button>
+          <SyncStatus />
+          <div className="relative shrink-0">
+            <button onClick={openHelp} title="How this works" aria-label="How this works"
+              className="flex h-8 items-center gap-1.5 rounded-lg border border-line px-2 text-[13px] font-medium text-ink-2 transition-colors hover:bg-muted hover:text-ink">
+              <HelpCircle size={16} /> <span className="hidden lg:inline">How this works</span>
+            </button>
+            <HelpHint pathname={location.pathname} paused={welcoming || helpOpen || tourOpen || aiOpen || searchOpen || mobileOpen} onOpen={openHelp} />
+          </div>
+          <button onClick={() => setAiOpen(true)} title="Built with AI" aria-label="Built with AI"
+            className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-accent transition-colors hover:bg-accent-soft">
+            <Sparkles size={16} /> <span className="hidden xl:inline">Built with AI</span>
           </button>
           <button className="rounded-md p-1.5 text-ink-2 hover:bg-muted" onClick={() => update({ dark: !settings.dark })}
             title={settings.dark ? 'Switch to light theme' : 'Switch to dark theme'} aria-label="Toggle theme">
@@ -281,7 +342,7 @@ const AppShell: React.FC = () => {
           </button>
           <UserMenu
             name={user?.email || (isBlackMode ? 'Owner' : 'User')}
-            detail={isBlackMode ? 'Offline owner view' : `Signed in to ${settings.companyName}`}
+            detail={`Signed in to ${settings.companyName}`}
             onSignOut={logout}
           />
         </header>
@@ -290,7 +351,12 @@ const AppShell: React.FC = () => {
           <div key={location.pathname} className="page-in mx-auto max-w-[1400px] p-4 sm:p-6"><PageBoundary><Outlet /></PageBoundary></div>
         </main>
       </div>
+      </div>
       <CommandSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <HelpDrawer open={helpOpen} pathname={location.pathname} onClose={() => setHelpOpen(false)}
+        onTour={fromHelp(() => setTourOpen(true))} onAi={fromHelp(() => setAiOpen(true))} />
+      <WelcomeTour open={tourOpen} onClose={closeTour} />
+      <AiShowcase open={aiOpen} onClose={closeAi} />
       <Toaster />
     </div>
   );

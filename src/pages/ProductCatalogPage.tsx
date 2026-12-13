@@ -4,6 +4,8 @@ import type { StockItem } from '../types';
 import ProductDetailModal from '../components/ProductDetailModal';
 import './ProductCatalogPage.css';
 
+const BRAND: string = (import.meta as any).env?.VITE_COMPANY_NAME?.trim() || 'Codelix ERP';
+
 const ProductCatalogPage: React.FC = () => {
   const [stockItems, setStockItems] = useState<StockItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -125,7 +127,7 @@ const ProductCatalogPage: React.FC = () => {
                   />
                 ) : (
                   <div className="product-image-placeholder">
-                    <img src="/logo.svg" alt="4bitx" className="product-image-placeholder-logo" />
+                    <img src="/logo.svg" alt={BRAND} className="product-image-placeholder-logo" />
                   </div>
                 )}
                 {item.images && item.images.length > 1 && (
@@ -177,7 +179,7 @@ const ProductCatalogPage: React.FC = () => {
       )}
 
       <div className="catalog-footer">
-        <p>&copy; 2025 Codelix IT Solutions Pvt Limited. All rights reserved.</p>
+        <p>&copy; {new Date().getFullYear()} Codelix IT Solutions Pvt Limited. All rights reserved.</p>
       </div>
 
       {selectedProduct && (

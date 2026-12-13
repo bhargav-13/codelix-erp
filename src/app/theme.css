@@ -1,10 +1,11 @@
-/* New 4bitx design system.
+/* Codelix ERP design system.
    Tailwind is loaded without preflight so the legacy pages (still routed until
    they are rebuilt) keep their own resets. New UI lives under .app-root.
    Utilities are imported unlayered so they beat the legacy unlayered
    `* { padding: 0 }` reset in index.css; the resets below use :where() so
    they carry zero specificity and never beat a utility. */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+/* Noto Sans Gujarati is split by unicode-range, so it downloads only when Gujarati help text is on screen. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Gujarati:wght@400;500;600&display=swap');
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css";
 
@@ -198,3 +199,10 @@
   .stripes, .wave, .flow-dot, .bars-live rect, .truck, .scan-line, .avatar-pop, .feed-in { animation: none !important; }
   .flow-dot { display: none; }
 }
+
+/* ------------------------------ Help, tour and trial ------------------------------ */
+/* Gujarati help text. Inter stays first so Latin words and digits look as everywhere else; it has
+   no Gujarati glyphs, so those fall through to a Gujarati face (web font, then the ones Windows
+   ships). A little more line height, because the script stacks marks above and below the line. */
+.gu { font-family: 'Inter', 'Noto Sans Gujarati', 'Nirmala UI', 'Shruti', ui-sans-serif, system-ui, sans-serif; line-height: 1.6; }
+.gu :where(h2, h3) { line-height: 1.4; }

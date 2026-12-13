@@ -1,7 +1,7 @@
 /**
- * Sample trade modules modelled on the Ishita SME ERP: purchase & sales bills (aavak / javak ledger),
+ * Trade modules for a brass hardware maker: purchase & sales bills (aavak / javak ledger),
  * export invoices (one entry → export invoice, commercial invoice and packing list) and client
- * management with finish price formulas. Browser-only data via demoStore.
+ * management with finish price formulas. Data via demoStore.
  */
 import { collection } from './demoStore';
 import { iso } from './hr';
@@ -106,14 +106,32 @@ export function exportCalc(inv: ExportInvoice) {
   return { value, cartons, pallets, grossKg, netKg, pcs, cif, inr, igstInr, totalInr: inr + igstInr };
 }
 
-export const exporterDefaults = (): Pick<ExportInvoice, 'exporter' | 'gstNo' | 'iecCode' | 'arnNo' | 'rexNo' | 'bank'> => ({
-  exporter: { name: 'ISHITA INDUSTRIES', address: 'Plot No. 32, R. S. No. 706,\nVision Industrial Park, Lalpur Road, Changa\nJamnagar, Gujarat - 361012, INDIA', country: 'India', contact: '+91 72289 81407' },
-  gstNo: '24AAGFI3929N1Z1', iecCode: 'AAGFI3929N', arnNo: 'AD240325016572F', rexNo: 'INAAGFI3929N',
-  bank: { beneficiary: 'ISHITA INDUSTRIES', bank: 'HDFC BANK LTD.', branch: 'Dared Branch', account: '50200028447924', swift: 'HDFCINBB' },
+/** Placeholder exporter shown until the user types their own details on the invoice. Seed rows always use it. */
+const PLACEHOLDER_COMPANY = 'Your Company Pvt Ltd';
+const APP_NAME = String((import.meta as any).env?.VITE_COMPANY_NAME ?? '').trim().toLowerCase();
+
+/**
+ * The company name saved under Settings in this browser ('app:settings', see ../settings.tsx), when the
+ * user has typed one of their own; the app's own name ("… ERP") is not a company and is skipped.
+ */
+function ownCompanyName(): string {
+  try {
+    const name = String(JSON.parse(localStorage.getItem('app:settings') || '{}').companyName ?? '').trim();
+    return name && !/\bERP$/i.test(name) && name.toLowerCase() !== APP_NAME ? name : PLACEHOLDER_COMPANY;
+  } catch {
+    return PLACEHOLDER_COMPANY;
+  }
+}
+
+/** Exporter block, tax ids and bank for a new invoice: placeholders, every field editable on the invoice. */
+export const exporterDefaults = (name = PLACEHOLDER_COMPANY): Pick<ExportInvoice, 'exporter' | 'gstNo' | 'iecCode' | 'arnNo' | 'rexNo' | 'bank'> => ({
+  exporter: { name, address: 'Plot No. 00, Your Industrial Estate\nYour City, Gujarat - 000000, INDIA', country: 'India', contact: '+91 00000 00000' },
+  gstNo: '24AAAAA0000A1Z5', iecCode: 'AAAAA0000A', arnNo: 'AD2400000000000', rexNo: 'INAAAAA0000A',
+  bank: { beneficiary: name, bank: 'Your bank name', branch: 'Your branch', account: '0000 0000 0000', swift: 'XXXXINXX' },
 });
 
-export const blankExport = (no: string): Omit<ExportInvoice, 'id'> => ({
-  ...exporterDefaults(), invoiceNo: no, date: iso(new Date()), poNo: '', poDate: '',
+export const blankExport = (no: string, companyName = ownCompanyName()): Omit<ExportInvoice, 'id'> => ({
+  ...exporterDefaults(companyName), invoiceNo: no, date: iso(new Date()), poNo: '', poDate: '',
   billTo: { name: '', address: '', country: '', contact: '' }, shipTo: { name: '', address: '', country: '', contact: '' },
   preCarriage: 'By Road', placeOfPreCarriage: 'Jamnagar', countryOfOrigin: 'India', finalDestination: '', portOfLoading: 'Nhava Sheva', portOfDischarge: '',
   incoterms: 'F.O.B', paymentTerms: '30% advance, 70% against B/L', currency: 'USD', exchangeRate: 83.2,
@@ -121,14 +139,17 @@ export const blankExport = (no: string): Omit<ExportInvoice, 'id'> => ({
   items: [{ partNo: '', description: '', hsCode: '83021090', qty: 0, unit: 'pcs', unitPrice: 0, qtyPerCarton: 0, cartons: 0, grossKg: 0, netKg: 0, pallets: 0 }],
 });
 
+/** Invoice-number suffix: the year the financial year (April to March) ends in, e.g. "27" for 2026-27. */
+export const fySuffix = (d = new Date()) => String((d.getFullYear() + (d.getMonth() >= 3 ? 1 : 0)) % 100).padStart(2, '0');
+
 const buyers: PartyBlock[] = [
-  { name: 'Fastenal Company', address: '2001 Theurer Blvd\nWinona, MN 55987', country: 'USA', contact: '+1 507 454 5374' },
-  { name: 'Wurth Australia Pty Ltd', address: '2 Lucca Road\nWyong NSW 2259', country: 'Australia', contact: '+61 2 4355 8888' },
-  { name: 'LBK Wiesehahn GmbH', address: 'Industriestrasse 12\n58256 Ennepetal', country: 'Germany', contact: '+49 2333 9880' },
+  { name: 'Northfield Hardware Supply Inc.', address: '1420 Commerce Park Drive\nColumbus, OH 43215', country: 'USA', contact: '+1 614 555 0142' },
+  { name: 'Harbourline Fasteners Pty Ltd', address: '18 Wattle Street\nParramatta NSW 2150', country: 'Australia', contact: '+61 2 5550 0164' },
+  { name: 'Rheintal Beschlagtechnik GmbH', address: 'Werkstrasse 7\n42103 Wuppertal', country: 'Germany', contact: '+49 202 5550 118' },
 ];
 
 export const exportInvoices = collection<ExportInvoice>('trade.exportInvoices', () => buyers.map((b, i) => ({
-  ...blankExport(`II/EXP/${25 + i}-26`),
+  ...blankExport(`EXP/${25 + i}-${fySuffix()}`, PLACEHOLDER_COMPANY),
   id: i + 1, date: daysAgo(4 + i * 13), poNo: `PO-${88120 + i * 7}`, poDate: daysAgo(30 + i * 13),
   billTo: b, shipTo: b, finalDestination: b.country, portOfDischarge: ['Los Angeles', 'Sydney', 'Hamburg'][i],
   currency: (i === 2 ? 'EURO' : 'USD') as Currency, exchangeRate: i === 2 ? 90.4 : 83.2, freight: i === 1 ? 420 : 0, insurance: i === 1 ? 60 : 0,

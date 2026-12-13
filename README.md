@@ -1,73 +1,56 @@
-# React + TypeScript + Vite
+# Codelix ERP - Demo (frontend)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Web client for the Codelix ERP trial workspace: orders, inventory, production, job work,
+accounts, CRM and HR for manufacturers. React 19 + Vite + TypeScript + Tailwind CSS 4.
 
-Currently, two official plugins are available:
+It talks to the Spring Boot backend over a JSON API with JWT sign-in. Module data is kept on the
+server, so several users can work from several devices. The look set under Settings (company
+name, logo, accent colour) is stored per browser.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Run locally
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+cp .env.example .env    # then point VITE_API_BASE_URL at your backend
+npm run dev             # http://localhost:5173
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Environment
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Set these in `.env` locally or in the hosting dashboard. Vite reads them at build time, so a
+change needs a rebuild. See `.env.example`.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+| Variable             | Purpose                                                          | Default                 |
+| -------------------- | ---------------------------------------------------------------- | ----------------------- |
+| `VITE_API_BASE_URL`  | Backend base URL, no trailing slash                              | `http://localhost:8080` |
+| `VITE_COMPANY_NAME`  | Product / workspace name on the login page and browser tab       | `Codelix ERP`           |
+| `VITE_TRIAL_ENDS`    | Last day of the trial, ISO date (`YYYY-MM-DD`), for the ribbon   | empty                   |
+| `VITE_TRIAL_CONTACT` | Contact shown in the trial ribbon                                | empty                   |
+
+Every `VITE_` value is public (it ships in the browser bundle). Never put secrets in them.
+
+## Scripts
+
+| Command           | What it does                                                             |
+| ----------------- | ------------------------------------------------------------------------ |
+| `npm run dev`     | Start the dev server                                                     |
+| `npm run build`   | Regenerate the API clients from `api_contracts/`, type-check and build   |
+| `npm run preview` | Serve the production build locally                                       |
+| `npm run lint`    | ESLint                                                                   |
+
+`npm run build` runs `generate-api-clients.js` first; that step needs Java for the OpenAPI
+generator (see `API_CLIENT_SETUP.md`).
+
+## Deploy
+
+The build output is a static site in `dist/`. `vercel.json` rewrites every path to
+`index.html` so client-side routes work; any static host with the same rewrite will do.
+The backend must allow the site's origin in its CORS settings.
+
+## Layout
+
+- `src/app/` - app shell, pages, design system (`ui.tsx`), PDF generators
+- `src/app/data/` - module data and calculations
+- `src/api/`, `src/lib/apiConfig.ts` - API wrappers (all read `VITE_API_BASE_URL`)
+- `src/api-client/` - generated OpenAPI clients, do not edit by hand
+- `api_contracts/` - OpenAPI contracts the clients are generated from

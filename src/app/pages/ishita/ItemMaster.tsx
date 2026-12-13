@@ -7,7 +7,7 @@ import { n } from '../inventory/shared';
 type Draft = Omit<Item, 'id'>;
 const blank = (): Draft => ({ name: '', category: '', sizes: [{ inch: '', mm: '', dozWeight: 0, pcsWeight: 0 }], labour: Object.fromEntries(FINISHES.map(f => [f, 0])), pcsPerBox: 12, boxPerCarton: 20 });
 
-/** Item master as on Ishita: each item's sizes with piece / dozen weight, packing, and labour per finish. */
+/** Item master: each item's sizes with piece / dozen weight, packing, and labour per finish. */
 const ItemMaster: React.FC = () => {
   const all = items.use();
   const [search, setSearch] = useState('');

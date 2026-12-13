@@ -1,8 +1,8 @@
 /**
- * Sample job work (subcontracting) and chrome plating, modelled on the current Parmeshwari ERP:
+ * Job work (subcontracting) and chrome plating:
  * a job can be sent in several lots, each return carries packaging and rejection, the rejection is
  * taken off the job pay, and each return chunk can go on to chrome plating on its own.
- * Browser-only data via demoStore; the maths mirrors Parmeshwari's backend.
+ * Data via demoStore.
  */
 import { collection } from './demoStore';
 import { iso } from './hr';
@@ -12,7 +12,7 @@ export type JobUnit = 'KG' | 'PC';
 export type PackType = 'BAG' | 'FOAM' | 'PETI' | 'DRUM';
 /** What came back: raw material (maal), turnings (chhol) or finished goods (tayar maal). */
 export type ReturnKind = 'MAAL' | 'CHHOL' | 'TAYAR_MAAL';
-/** Out-side goes to a vendor; in-side is done in our own plating shop for a party (Ishita's split). */
+/** Out-side goes to a vendor; in-side is done in our own plating shop for a party. */
 export type JobPlace = 'OUTSIDE' | 'INHOUSE';
 
 export const RETURN_KIND: Record<ReturnKind, string> = { MAAL: 'Maal', CHHOL: 'Chhol', TAYAR_MAAL: 'Tayar maal' };
@@ -113,12 +113,12 @@ export const chromeLots = collection<ChromeLot>('prod.chrome', () => [
 export const contractorName = (id: number) => contractors.get(id)?.name ?? '—';
 export const itemName = (id: number) => subItems.get(id)?.name ?? '—';
 export const partyName = (id: number) => platingParties.get(id)?.name ?? '—';
-export const jobNo = (j: Pick<Job, 'id' | 'sends'>) => `PBI-${j.id} (${(j.sends[0]?.date ?? iso(new Date())).slice(0, 4)})`;
+export const jobNo = (j: Pick<Job, 'id' | 'sends'>) => `JW-${j.id} (${(j.sends[0]?.date ?? iso(new Date())).slice(0, 4)})`;
 
 /** Net of one return: gross less packaging and rejection, to the gram. */
 export const returnNet = (r: JobReturn) => Math.max(0, r3(r.gross - packKg(r.packs) - r.rejection));
 
-/** Everything the screens show about a job, worked out the way Parmeshwari's backend does. */
+/** Everything the screens show about a job: weighted rates, returns, rejection and net job pay. */
 export function jobCalc(j: Job, lots: ChromeLot[] = []) {
   const sent = r3(j.sends.reduce((s, x) => s + x.qty, 0));
   const value = j.sends.reduce((s, x) => s + x.qty * x.price, 0);
