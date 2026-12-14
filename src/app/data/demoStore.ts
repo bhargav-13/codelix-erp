@@ -50,6 +50,8 @@ interface Sync {
   discard: boolean;
   /** The server refuses this collection altogether: it stays on this device. */
   localOnly: boolean;
+  /** localOnly by design (outside this login's scope, or not on the server yet): not a refusal to warn about. */
+  quiet?: boolean;
   busy: boolean;
   run: Promise<void>;
   fails: number;
@@ -64,6 +66,12 @@ const cache = new Map<string, unknown[]>();
 const sync = new Map<string, Sync>();
 
 let mode: Mode = 'boot';
+/**
+ * Collections this session may load, or null for all of them. The attendance app signs in with a
+ * login the server gives only a few collections to; anything else read there stays sample rows
+ * on the device and is never sent.
+ */
+let scope: Set<string> | null = null;
 /** Bumped whenever the store is torn down, so answers to an older session's requests are ignored. */
 let session = 0;
 /** True while a reset / clear has the server to itself. */
@@ -100,7 +108,7 @@ const subscribeStatus = (l: () => void) => { statusListeners.add(l); return () =
 function publish() {
   let pending = 0;
   let refused = false;
-  for (const s of sync.values()) { pending += s.dirty; refused ||= s.localOnly; }
+  for (const s of sync.values()) { pending += s.dirty; refused ||= s.localOnly && !s.quiet; }
   const serverBacked = mode === 'server';
   const sessionExpired = serverBacked && expired;
   const state: StoreStatus['state'] = !serverBacked || !online || expired || refused ? 'offline' : pending ? 'saving' : 'synced';
@@ -355,6 +363,10 @@ async function poll() {
     if (my !== session) return;
     reached();
     for (const [name, s] of sync) {
+      // A collection this scoped login was waiting for now exists on the server: take it up.
+      if (s.localOnly && s.quiet && scope?.has(name) && versions[name] !== undefined) {
+        Object.assign(s, { remote: true, seedRows: null, localOnly: false, quiet: false, stale: true, discard: false, fails: 0 });
+      }
       // Collections with unsent work are checked by their own worker when it sends.
       if (s.remote && !s.busy && !s.dirty && (versions[name] ?? 0) !== s.version) s.stale = true;
       if (s.stale || s.dirty || !s.remote || s.timer) void pump(name);
@@ -424,6 +436,7 @@ export function leaveStore() {
   sync.clear();
   cache.clear();
   mode = 'boot';
+  scope = null;
   paused = false;
   polling = false;
   online = true;
@@ -438,13 +451,20 @@ export function leaveStore() {
  * the sample rows through the seed endpoint, and the server's answer is adopted — so two people
  * signing in at once end up with the same rows. Rejects if the server cannot be reached.
  */
-export async function hydrate(): Promise<void> {
+export async function hydrate(only?: string[]): Promise<void> {
   leaveStore();
   const my = session;
   try {
-    const remote = await storeApi.all();
+    let remote: Record<string, { rows: StoreRow[]; version: number }>;
+    if (only) {
+      const got = await Promise.all(only.map(async name => [name, await storeApi.get(name)] as const));
+      remote = Object.fromEntries(got.filter(([, c]) => c.exists));
+    } else {
+      remote = await storeApi.all();
+    }
     if (my !== session) return;
     mode = 'server';
+    scope = only ? new Set(only) : null;
     // Sample rows read while the answer was on its way must not pass for a synced collection.
     cache.clear();
     for (const [name, c] of Object.entries(remote)) {
@@ -452,7 +472,9 @@ export async function hydrate(): Promise<void> {
       sync.set(name, s);
       load(name, s, c.rows, c.version, false);
     }
-    await seedMissing(my);
+    // A scoped login cannot create collections: one the server lacks simply reads as empty here.
+    if (scope) for (const name of scope) if (!sync.has(name)) { cache.set(name, []); const s = newSync(false); s.localOnly = s.quiet = true; sync.set(name, s); }
+    if (!scope) await seedMissing(my);
     if (my !== session) return;
     startPolling();
     publish();
@@ -570,9 +592,12 @@ function read<T>(name: string): T[] {
   }
   cache.set(name, rows);
   if (mode === 'server' && !sync.has(name)) {
+    const s = newSync(false, rows as unknown as StoreRow[]);
+    sync.set(name, s);
+    // Outside this login's scope: never offered to the server.
+    if (scope && !scope.has(name)) s.localOnly = s.quiet = true;
     // Registered or first used after hydration: offer the sample rows, keep what the server answers.
-    sync.set(name, newSync(false, rows as unknown as StoreRow[]));
-    queueMicrotask(() => void pump(name));
+    else queueMicrotask(() => void pump(name));
   }
   return rows;
 }
@@ -587,6 +612,14 @@ function write<T>(name: string, rows: T[]) {
     publish();
   }
   emit();
+}
+
+/** Load the server's copy of one collection again now (after a write made outside this store). */
+export function refreshCollection(name: string): Promise<void> {
+  const s = sync.get(name);
+  if (!s || mode !== 'server' || s.localOnly) return Promise.resolve();
+  s.stale = true;
+  return pump(name);
 }
 
 export interface Row { id: number }

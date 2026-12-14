@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   Banknote, Boxes, Building2, Droplets, PackageCheck, Store, CalendarCheck, ClipboardList, Factory, FileText, Flame, Gauge, Globe, Handshake, Home, LayoutDashboard,
-  Layers, Package, Receipt, ScanFace, Settings, ShoppingCart, Tags, Trash2, Truck, Undo2, Users, Wallet, Warehouse, BellRing, Hammer, Sparkles, Clock, Ban, UserCog,
+  Layers, MapPin, Package, Receipt, ScanFace, Settings, ShoppingCart, Tags, Trash2, Truck, Undo2, Users, Wallet, Warehouse, BellRing, Hammer, Sparkles, Clock, Ban, UserCog,
 } from 'lucide-react';
 
 /**
@@ -87,6 +87,7 @@ const NAV_FULL: NavGroup[] = [
       { label: 'Employees', path: '/hr/employees', icon: Users, source: 'demo' },
       { label: 'Attendance', path: '/hr/attendance', icon: CalendarCheck, source: 'demo', ai: true },
       { label: 'Face kiosk', path: '/hr/kiosk', icon: ScanFace, source: 'demo', ai: true },
+      { label: 'Units & locations', path: '/hr/units', icon: MapPin, source: 'demo' },
       { label: 'Leave', path: '/hr/leave', icon: Clock, source: 'demo' },
       { label: 'Payroll', path: '/hr/payroll', icon: Banknote, source: 'demo' },
     ],

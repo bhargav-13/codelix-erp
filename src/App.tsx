@@ -40,6 +40,9 @@ import ItemMaster from './app/pages/ishita/ItemMaster';
 import Employees from './app/pages/hr/Employees';
 import AttendancePage from './app/pages/hr/Attendance';
 import Kiosk from './app/pages/hr/Kiosk';
+import Units from './app/pages/hr/Units';
+import PunchApp from './app/punch/PunchApp';
+import { isAttendanceOnly } from './lib/auth';
 import Leave from './app/pages/hr/Leave';
 import Payroll from './app/pages/hr/Payroll';
 import './styles/dark-theme.css';
@@ -58,7 +61,10 @@ const PrivateRoute: React.FC<{ children: React.ReactElement }> = ({ children }) 
     );
   }
 
-  return isAuthenticated || isBlackMode ? children : <Navigate to="/login" replace />;
+  if (!isAuthenticated && !isBlackMode) return <Navigate to="/login" replace />;
+  // The attendance login opens the attendance app and nothing else.
+  if (isAttendanceOnly()) return <Navigate to="/punch" replace />;
+  return children;
 };
 
 function App() {
@@ -71,6 +77,8 @@ function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/catalog" element={<ProductCatalogPage />} />
+          {/* The gate device's attendance-only app: its own sign-in, never the ERP's screens. */}
+          <Route path="/punch" element={<PunchApp />} />
 
           <Route
             path="/"
@@ -88,6 +96,7 @@ function App() {
             <Route path="hr/employees" element={<Employees />} />
             <Route path="hr/attendance" element={<AttendancePage />} />
             <Route path="hr/kiosk" element={<Kiosk />} />
+            <Route path="hr/units" element={<Units />} />
             <Route path="hr/leave" element={<Leave />} />
             <Route path="hr/payroll" element={<Payroll />} />
             <Route path="crm" element={<CRM />} />

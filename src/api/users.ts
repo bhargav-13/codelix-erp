@@ -6,7 +6,7 @@
 import { apiClient } from './client';
 
 /** Role names exactly as the server reads and writes them. */
-export type UserGroup = 'Admin' | 'Owner' | 'Ground Floor' | 'First Floor';
+export type UserGroup = 'Admin' | 'Owner' | 'Ground Floor' | 'First Floor' | 'Attendance';
 
 export interface AppUser {
   id: number;
@@ -30,7 +30,7 @@ const MAX_PAGES = 25;
 type RawUser = { id?: number; email?: string; userGroup?: string; enabled?: boolean };
 type RawPage = { data?: RawUser[]; last?: boolean };
 
-const GROUPS: UserGroup[] = ['Admin', 'Owner', 'Ground Floor', 'First Floor'];
+const GROUPS: UserGroup[] = ['Admin', 'Owner', 'Ground Floor', 'First Floor', 'Attendance'];
 /** Accepts "Ground Floor" as well as "GROUND_FLOOR"; a role this screen does not know is kept as sent. */
 const groupOf = (raw: unknown): UserGroup => {
   const text = String(raw ?? '');

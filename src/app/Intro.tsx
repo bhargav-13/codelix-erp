@@ -29,7 +29,7 @@ const NODES = MODULES.map((m, i) => {
 });
 
 const shouldPlay = () => {
-  if (typeof window === 'undefined' || window.location.pathname.startsWith('/catalog')) return false;
+  if (typeof window === 'undefined' || /^\/(catalog|punch)/.test(window.location.pathname)) return false;
   try { return sessionStorage.getItem(SEEN_KEY) === null; } catch { return true; }
 };
 

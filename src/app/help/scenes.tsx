@@ -316,7 +316,7 @@ export const Scene: React.FC<{ id: SceneId; lang: Lang; className?: string }> = 
 };
 
 const BY_ROUTE: [string, SceneId][] = [
-  ['/hr/kiosk', 'face'], ['/hr/attendance', 'face'], ['/hr/employees', 'face'], ['/hr/payroll', 'money'], ['/hr', 'form'],
+  ['/hr/kiosk', 'face'], ['/hr/units', 'face'], ['/hr/attendance', 'face'], ['/hr/employees', 'face'], ['/hr/payroll', 'money'], ['/hr', 'form'],
   ['/orders', 'flow'], ['/invoices', 'flow'], ['/export-invoices', 'flow'], ['/crm', 'flow'], ['/packing', 'flow'], ['/client-portal', 'flow'],
   ['/payments', 'money'], ['/cashflow', 'money'], ['/bills', 'money'],
   ['/stock', 'stock'], ['/raw-materials', 'stock'], ['/purchase', 'stock'], ['/rejection', 'stock'], ['/casting', 'stock'], ['/forging', 'stock'], ['/scrap', 'stock'],

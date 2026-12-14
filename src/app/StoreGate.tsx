@@ -9,7 +9,8 @@ import { Button, ErrorNote, cx } from './ui';
  * Stands between login and the app: loads the shared store from the server before any page
  * reads it, and forgets it again on sign-out so the next user never sees stale rows.
  */
-const StoreGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const StoreGate: React.FC<{ children: React.ReactNode; /** Load only these collections (the attendance app's login may read no others). */ only?: string[] }> = ({ children, only }) => {
+  const scopeKey = only?.join(',') ?? '';
   const { isAuthenticated, signOut } = useAuth();
   const status = useStoreStatus();
   const [offline, setOffline] = useState(false);
@@ -24,12 +25,12 @@ const StoreGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       return leaveStore;
     }
     let current = true;
-    hydrate().then(
+    hydrate(scopeKey ? scopeKey.split(',') : undefined).then(
       () => { if (current) setResult({ attempt, failed: false }); },
       error => { if (current) setResult({ attempt, failed: true, error }); },
     );
     return () => { current = false; leaveStore(); setResult(null); };
-  }, [fromServer, attempt]);
+  }, [fromServer, attempt, scopeKey]);
 
   // A retry or reconnect is a new attempt, so an older answer never opens the gate.
   const retry = () => { setOffline(false); setAttempt(a => a + 1); };

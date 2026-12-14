@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Pencil, Plus, ScanFace, Trash2 } from 'lucid
 import { Link } from 'react-router-dom';
 import {
   addDays, approvedLeaveDays, attendance, dayStatus, employees, indexAttendance, iso, leaves, shiftOf, shifts,
-  statusFromTimes, workedMinutes, type Attendance, type AttendanceStatus, type DayStatus,
+  statusFromTimes, workedMinutes, type Attendance, type AttendanceStatus, type DayStatus, units,
 } from '../../data/hr';
 import { getUserRoles } from '../../../lib/auth';
 import { Badge, Button, Card, Confirm, DataTable, Drawer, Field, PageHeader, SearchBox, Select, Stat, Tabs, cx, fmtDate, toast, type Tone } from '../../ui';
@@ -30,6 +30,8 @@ interface Form { status: AttendanceStatus; inTime: string; outTime: string; note
 const AttendancePage: React.FC = () => {
   const emps = employees.use();
   const att = attendance.use();
+  const unitList = units.use();
+  const unitName = (id?: number) => unitList.find(u => u.id === id)?.name;
   const leaveList = leaves.use();
   const shiftList = shifts.use();
   const today = iso(new Date());
@@ -152,6 +154,15 @@ const AttendancePage: React.FC = () => {
                   render: r => isMarked(r.s) ? <Badge tone={STATUS[r.s].tone}>{STATUS[r.s].label}</Badge> : r.s === 'NOT_PUNCHED' ? <Badge>Not punched</Badge> : <span className="text-ink-3">—</span>,
                 },
                 { key: 'src', header: 'Source', render: r => <span title={r.a?.note}>{sourceText(r.a, r.s)}{r.a?.note ? ' · note' : ''}</span> },
+                ...(unitList.length ? [{
+                  key: 'unit', header: 'Unit',
+                  render: (r: (typeof dayRows)[number]) => (
+                    <span className="inline-flex items-center gap-1.5">
+                      {unitName(r.a?.unitId ?? r.e.unitId ?? undefined) ?? <span className="text-ink-3">—</span>}
+                      {r.a?.outside && <Badge tone="amber">Outside</Badge>}
+                    </span>
+                  ),
+                }] : []),
                 ...(canManage ? [{
                   key: 'e', header: '', align: 'right' as const, sort: false as const,
                   render: (r: (typeof dayRows)[number]) => (
@@ -282,7 +293,11 @@ const AttendancePage: React.FC = () => {
                 {editRow.punches.map((p, i) => (
                   <div key={i} className="flex justify-between border-b border-line py-1.5 text-[13px] last:border-0">
                     <span>{new Date(p.at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} · {p.kind}</span>
-                    <span className="text-ink-3">{p.source === 'FACE' ? `Face${p.distance != null ? ` · distance ${p.distance.toFixed(2)}` : ''}` : 'Manual'}</span>
+                    <span className="text-ink-3">
+                      {p.source === 'FACE' ? `Face${p.distance != null ? ` · distance ${p.distance.toFixed(2)}` : ''}` : 'Manual'}
+                      {p.place?.unitId != null && ` · ${unitName(p.place.unitId) ?? 'Unit'}`}
+                      {p.place?.distanceM != null && ` · ${p.place.distanceM} m away${p.place.inside === false ? ' (outside)' : ''}`}
+                    </span>
                   </div>
                 ))}
               </div>

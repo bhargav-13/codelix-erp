@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Pencil, Plus, ScanFace, Trash2 } from 'lucide-react';
-import { DEPARTMENTS, employees, iso, removeEmployee, shifts, type Category, type Employee } from '../../data/hr';
+import { DEPARTMENTS, employees, iso, removeEmployee, shifts, type Category, type Employee, units } from '../../data/hr';
 import { FaceCapture, type FaceCaptureResult } from '../../components/FaceCapture';
 import { FACE_DUPLICATE_THRESHOLD, FACE_MATCH_THRESHOLD, isDescriptor, nearestFace } from '../../../lib/faceApi';
 import { Badge, Button, Card, Confirm, DataTable, Drawer, Field, PageHeader, SearchBox, Tabs, Select, fmtDate, inr, toast } from '../../ui';
@@ -14,18 +14,19 @@ const initials = (name: string) => name.split(' ').map(s => s[0]).join('').slice
 
 const toForm = (e: Employee): EmployeeForm => ({
   code: e.code, name: e.name, phone: e.phone, department: e.department, designation: e.designation, category: e.category,
-  shiftId: e.shiftId, joinDate: e.joinDate, monthlySalary: e.monthlySalary, active: e.active,
+  shiftId: e.shiftId, joinDate: e.joinDate, monthlySalary: e.monthlySalary, active: e.active, unitId: e.unitId ?? null,
 });
 
 const blank = (): EmployeeForm => ({
   code: `EMP${101 + employees.all().length}`,
   name: '', phone: '', department: DEPARTMENTS[0], designation: '', category: 'REGULAR',
-  shiftId: 1, joinDate: iso(new Date()), monthlySalary: 15000, active: true,
+  shiftId: 1, joinDate: iso(new Date()), monthlySalary: 15000, active: true, unitId: null,
 });
 
 const Employees: React.FC = () => {
   const list = employees.use();
   const shiftList = shifts.use();
+  const unitList = units.use();
   const [search, setSearch] = useState('');
   const [dept, setDept] = useState('all');
   const [status, setStatus] = useState('active');
@@ -166,6 +167,14 @@ const Employees: React.FC = () => {
               {shiftList.map(s => <option key={s.id} value={s.id}>{s.name} ({s.start}–{s.end})</option>)}
             </Select>
           </Field>
+          {unitList.length > 0 && (
+            <Field label="Unit" className="col-span-2">
+              <Select className="field" value={form.unitId ?? ''} onChange={e => set('unitId', Number(e.target.value) || null)}>
+                <option value="">Any unit</option>
+                {unitList.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+              </Select>
+            </Field>
+          )}
           <Field label="Joining date"><input className="field" type="date" value={form.joinDate} onChange={e => set('joinDate', e.target.value)} /></Field>
           <Field label="Monthly salary (₹)"><input className="field" type="number" value={form.monthlySalary} onChange={e => set('monthlySalary', Number(e.target.value))} /></Field>
           <label className="col-span-2 flex items-center gap-2">

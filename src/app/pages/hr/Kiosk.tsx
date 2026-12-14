@@ -1,12 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Camera, CameraOff, CheckCircle2, Clock, Hand, RefreshCw, ScanFace } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { PUNCH_COOLDOWN_SECONDS, attendance, employees, iso, punch, type Employee, type PunchResult } from '../../data/hr';
+import { PUNCH_COOLDOWN_SECONDS, attendance, employees, iso, punch, units, type Employee, type PunchResult } from '../../data/hr';
+import { checkPlace, deviceUnit } from '../../data/geo';
+import { recogniseFace } from './recognise';
 import { useFaceCamera } from '../../components/FaceCapture';
-import {
-  FACE_AMBIGUITY_MARGIN, FACE_MATCH_THRESHOLD, detectFaces, grabFrame, isDescriptor, mainFaces, matchQuality,
-  nearestFace, similarityPercent,
-} from '../../../lib/faceApi';
+import { FACE_MATCH_THRESHOLD, isDescriptor, matchQuality, similarityPercent } from '../../../lib/faceApi';
 import { Badge, Button, Card, PageHeader, Select, cx } from '../../ui';
 
 const AUTO_SCAN_MS = 2500;
@@ -28,6 +27,9 @@ const initials = (name: string) => name.split(' ').map(s => s[0]).join('').slice
 const Kiosk: React.FC = () => {
   const emps = employees.use().filter(e => e.active);
   const att = attendance.use();
+  const unitList = units.use();
+  const [unitId, setUnitIdState] = useState<number | null>(() => deviceUnit.get());
+  const setUnitId = (id: number | null) => { deviceUnit.set(id); setUnitIdState(id); };
   const [cameraOn, setCameraOn] = useState(true);
   const { videoRef, phase, error, retry } = useFaceCamera(cameraOn);
   const [auto, setAuto] = useState(() => { try { return localStorage.getItem(AUTO_KEY) === '1'; } catch { return false; } });
@@ -60,47 +62,29 @@ const Kiosk: React.FC = () => {
     if (mode === 'button') { setScanning(true); setOutcome(null); }
     const problem = (title: string, hint: string) => setOutcome({ kind: 'problem', title, hint });
     try {
-      const frame = grabFrame(videoRef.current);
-      if (!frame) {
+      const seen = await recogniseFace(videoRef.current);
+      if (seen.kind === 'notReady') {
         if (mode === 'button') problem('Camera is not ready yet', 'Wait a moment and try again.');
         return;
       }
-      const faces = mainFaces(await detectFaces(frame));
-      if (!faces.length) {
+      if (seen.kind === 'empty') {
         // Two empty frames in a row = the person has left (one alone can be a blink of the detector).
         if (++misses.current >= 2) lastAuto.current = null;
         if (mode === 'button') problem('No face found', 'Stand in front of the camera in good light and try again.');
         return;
       }
       misses.current = 0;
-      if (faces.length > 1) {
-        problem('More than one face in view', 'One person at a time, please.');
-        return;
-      }
-      // Read the store now, not from the last render: another device may have enrolled someone since.
-      const people = employees.all().filter(e => e.active && isDescriptor(e.faceDescriptor));
-      const best = nearestFace(faces[0].descriptor, people.map(e => ({ id: e.id, descriptor: e.faceDescriptor as number[] })));
-      if (!best) {
-        problem('No faces are enrolled yet', 'Enrol each person on the Employees page, or use the manual punch below.');
-        return;
-      }
-      if (best.distance > FACE_MATCH_THRESHOLD) {
+      if (seen.kind === 'problem') {
         lastAuto.current = null;
-        problem('Face not recognised',
-          `The closest enrolled face is at distance ${best.distance.toFixed(2)}; a match needs ${FACE_MATCH_THRESHOLD} or less. Try again in better light, or use the manual punch below.`);
+        problem(seen.title, `${seen.hint} Or use the manual punch below.`);
         return;
       }
-      const who = people.find(e => e.id === best.id)!;
-      const other = best.runnerUp && best.runnerUp.distance <= FACE_MATCH_THRESHOLD
-        && best.runnerUp.distance - best.distance < FACE_AMBIGUITY_MARGIN ? people.find(e => e.id === best.runnerUp!.id) : undefined;
-      if (other) {
-        lastAuto.current = null;
-        problem('Not sure who this is', `It could be ${who.name} or ${other.name}. Nobody was punched: use the manual punch below.`);
-        return;
-      }
+      const who = seen.employee;
       if (mode === 'auto' && lastAuto.current === who.id) return;
       lastAuto.current = who.id;
-      report(who, punch(who.id, 'FACE', { distance: best.distance }), 'FACE', best.distance);
+      const where = await checkPlace(who, unitId);
+      if (!where.ok) { problem(where.title, where.hint); return; }
+      report(who, punch(who.id, 'FACE', { distance: seen.distance, place: where.place }), 'FACE', seen.distance);
     } catch (e) {
       problem('The face check failed', e instanceof Error && e.message ? e.message : 'Please try again.');
     } finally {
@@ -123,10 +107,12 @@ const Kiosk: React.FC = () => {
     try { localStorage.setItem(AUTO_KEY, on ? '1' : '0'); } catch { /* private mode */ }
   };
 
-  const manualPunch = () => {
+  const manualPunch = async () => {
     const e = emps.find(x => x.id === Number(manualId));
     if (!e) return;
-    report(e, punch(e.id, 'MANUAL'), 'MANUAL');
+    const where = await checkPlace(e, unitId);
+    if (!where.ok) { setOutcome({ kind: 'problem', title: where.title, hint: where.hint }); return; }
+    report(e, punch(e.id, 'MANUAL', { place: where.place }), 'MANUAL');
     setManualId('');
   };
 
@@ -207,6 +193,15 @@ const Kiosk: React.FC = () => {
               <input type="checkbox" checked={auto} onChange={e => toggleAuto(e.target.checked)} />
               Auto-scan every {AUTO_SCAN_MS / 1000} seconds
             </label>
+            {unitList.length > 0 && (
+              <label className="flex items-center gap-2 text-[13px]">
+                This kiosk is at
+                <Select className="field !h-8 min-w-[160px]" value={unitId ?? ''} onChange={e => setUnitId(Number(e.target.value) || null)} placeholder="No unit">
+                  <option value="">No unit</option>
+                  {unitList.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+                </Select>
+              </label>
+            )}
             <span className="ml-auto text-[12px] text-ink-3">
               {enrolled.length} of {emps.length} active employees have a face enrolled · <Link to="/hr/employees" className="text-accent hover:underline">Enrol faces</Link>
             </span>
@@ -218,7 +213,7 @@ const Kiosk: React.FC = () => {
               <Select className="field min-w-[220px] max-w-xs flex-1" value={manualId} onChange={e => setManualId(e.target.value)} placeholder="Pick the employee">
                 {emps.map(e => <option key={e.id} value={e.id} data-hint={`${e.code} · ${e.department}`}>{e.name}</option>)}
               </Select>
-              <Button variant="outline" onClick={manualPunch} disabled={!manualId}>Punch manually</Button>
+              <Button variant="outline" onClick={() => void manualPunch()} disabled={!manualId}>Punch manually</Button>
             </div>
             <p className="mt-2 text-[12px] text-ink-3">
               For anyone the camera does not recognise. It is saved as a manual punch, so the register shows it was not a face match.

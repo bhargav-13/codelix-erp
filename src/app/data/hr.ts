@@ -33,6 +33,34 @@ export interface Employee {
   faceThumb?: string | null;
   /** ISO timestamp of the enrolment. */
   faceEnrolledAt?: string | null;
+  /** The unit (site) this person works at; empty = any. */
+  unitId?: number | null;
+}
+
+/** OFF = no location check, RECORD = punch anywhere but note where, ENFORCE = refuse punches away from the unit. */
+export type GeoCheck = 'OFF' | 'RECORD' | 'ENFORCE';
+
+/** A site attendance is taken at (a factory, a plant, a godown). The location part is optional. */
+export interface Unit {
+  id: number;
+  name: string;
+  address?: string;
+  lat?: number | null;
+  lng?: number | null;
+  /** How far from the point still counts as at the unit, in metres. */
+  radiusM: number;
+  check: GeoCheck;
+}
+
+/** Where a punch was taken, when the unit's location check is on. */
+export interface PunchPlace {
+  unitId?: number;
+  lat?: number;
+  lng?: number;
+  accuracyM?: number;
+  /** Distance from the unit's point, in metres. */
+  distanceM?: number;
+  inside?: boolean;
 }
 
 export type AttendanceStatus = 'PRESENT' | 'LATE' | 'HALF_DAY' | 'ABSENT' | 'LEAVE' | 'WEEK_OFF';
@@ -46,6 +74,7 @@ export interface PunchLog {
   source: 'FACE' | 'MANUAL';
   /** Face match distance for FACE punches (lower is closer). */
   distance?: number;
+  place?: PunchPlace;
 }
 
 export interface Attendance {
@@ -62,6 +91,10 @@ export interface Attendance {
   note?: string;
   /** ISO timestamp of the last manual correction. */
   editedAt?: string;
+  /** Unit of the day's first punch. */
+  unitId?: number;
+  /** A punch of the day was taken away from the unit (units that only record the location). */
+  outside?: boolean;
 }
 
 export interface LeaveRequest {
@@ -126,6 +159,9 @@ export const shifts = collection<Shift>('hr.shifts', () => [
   { id: 2, name: 'Morning', start: '07:00', end: '15:00', graceMinutes: 10, weeklyOff: 0 },
   { id: 3, name: 'Night', start: '20:00', end: '04:00', graceMinutes: 10, weeklyOff: 6 },
 ]);
+
+/** Units start empty: attendance works without any, and location checks begin only once one is set up. */
+export const units = collection<Unit>('hr.units', () => []);
 
 // Sample employees start without a face: each one is enrolled on the Employees page.
 export const employees = collection<Employee>('hr.employees', () => {
@@ -294,7 +330,7 @@ export type PunchResult =
  */
 export function punch(
   employeeId: number, source: 'FACE' | 'MANUAL',
-  opts: { at?: Date; distance?: number } = {},
+  opts: { at?: Date; distance?: number; place?: PunchPlace } = {},
 ): PunchResult {
   const at = opts.at ?? new Date();
   const today = iso(at);
@@ -320,17 +356,23 @@ export function punch(
   const kind: 'IN' | 'OUT' = row?.inTime && !row.outTime ? 'OUT' : 'IN';
   const entry: PunchLog = { at: at.toISOString(), kind, source };
   if (opts.distance != null) entry.distance = Math.round(opts.distance * 1000) / 1000;
+  if (opts.place) entry.place = opts.place;
   const punches = [...log, entry];
   // The entry stays FACE only while every punch on it came from the kiosk camera.
   const rowSource: AttendanceSource = punches.every(p => p.source === 'FACE') && (!row?.inTime || row.source === 'FACE') ? 'FACE' : 'MANUAL';
 
+  const where: Partial<Attendance> = {};
+  const unitId = row?.unitId ?? punches.find(p => p.place?.unitId != null)?.place?.unitId;
+  if (unitId != null) where.unitId = unitId;
+  if (punches.some(p => p.place?.inside === false)) where.outside = true;
+
   if (!row) {
-    attendance.create({ employeeId, date: today, inTime: time, status: statusFromTimes(shift, time), source: rowSource, punches });
+    attendance.create({ employeeId, date: today, inTime: time, status: statusFromTimes(shift, time), source: rowSource, punches, ...where });
   } else if (kind === 'OUT') {
-    attendance.update(row.id, { outTime: time, status: statusFromTimes(shift, row.inTime!, time), source: rowSource, punches });
+    attendance.update(row.id, { outTime: time, status: statusFromTimes(shift, row.inTime!, time), source: rowSource, punches, ...where });
   } else {
     const inTime = row.inTime ?? time;
-    attendance.update(row.id, { inTime, outTime: undefined, status: statusFromTimes(shift, inTime), source: rowSource, punches });
+    attendance.update(row.id, { inTime, outTime: undefined, status: statusFromTimes(shift, inTime), source: rowSource, punches, ...where });
   }
   return { kind, time, date: row?.date ?? today };
 }

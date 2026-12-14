@@ -745,6 +745,30 @@ export const HELP: Record<string, HelpEntry> = {
     ),
     connects: ['/hr/kiosk', '/hr/employees', '/hr/leave', '/hr/payroll'],
   },
+  '/hr/units': {
+    title: t('Units & locations', 'Units & locations (યુનિટ અને લોકેશન)'),
+    purpose: t(
+      'The sites where attendance is taken, each with an optional location check, and the separate attendance app for the gate.',
+      'જ્યાં હાજરી લેવાય છે તે યુનિટ — દરેકમાં લોકેશન ચેક વૈકલ્પિક છે — અને ગેટ માટેની અલગ હાજરી એપ.',
+    ),
+    steps: [
+      t('Press “Add unit” and give it a name. That alone is enough: the location is optional.',
+        '“Add unit” દબાવો અને નામ આપો. આટલું પૂરતું છે: લોકેશન વૈકલ્પિક છે.'),
+      t('For a location check, stand at the gate and press “Use this device’s location”, then set the radius in metres.',
+        'લોકેશન ચેક માટે ગેટ પર ઊભા રહી “Use this device’s location” દબાવો, પછી મીટરમાં radius નક્કી કરો.'),
+      t('Choose the check: off, note where each punch is taken, or allow punches only at the unit.',
+        'ચેક પસંદ કરો: બંધ, દરેક પંચ ક્યાં થયો તે નોંધો, અથવા ફક્ત યુનિટ પર જ પંચ થવા દો.'),
+      t('In Employees, pick each person’s unit. Someone without a unit can punch at any of them.',
+        'Employees માં દરેકનું યુનિટ પસંદ કરો. યુનિટ વગરની વ્યક્તિ ગમે તે યુનિટ પર પંચ કરી શકે છે.'),
+      t('For the gate device, add a login with the role “Attendance” in Users and sign in once in the attendance app.',
+        'ગેટના ડિવાઇસ માટે Users માં “Attendance” રોલવાળું લોગિન બનાવો અને હાજરી એપમાં એક વાર સાઇન ઇન કરો.'),
+    ],
+    tip: t(
+      'Inside a building GPS can be off by 30–50 metres, so keep the radius at 100 metres or more.',
+      'બિલ્ડિંગની અંદર GPS 30–50 મીટર ખોટું બતાવી શકે છે, તેથી radius 100 મીટર કે વધુ રાખો.',
+    ),
+    connects: ['/hr/kiosk', '/hr/employees', '/hr/attendance', '/users'],
+  },
   '/hr/kiosk': {
     title: t('Face kiosk', 'Face kiosk (ફેસ હાજરી)'),
     purpose: t(

@@ -11,12 +11,13 @@ import {
 } from '../ui';
 
 /** Roles offered here. The two floor roles exist on the server but several screens do not support them yet. */
-const ROLE_CHOICES: UserGroup[] = ['Admin', 'Owner'];
+const ROLE_CHOICES: UserGroup[] = ['Admin', 'Owner', 'Attendance'];
 const ROLE_HINT: Record<string, string> = {
   Admin: 'Full access. Cannot add or change Owner logins.',
   Owner: 'Full access, including Owner logins.',
+  Attendance: 'Only the attendance app at the gate. Cannot open the ERP.',
 };
-const ROLE_TONE: Record<string, Tone> = { Owner: 'accent', Admin: 'blue' };
+const ROLE_TONE: Record<string, Tone> = { Owner: 'accent', Admin: 'blue', Attendance: 'green' };
 const OWNER_ONLY = 'Only an Owner can change an Owner’s login';
 
 const EMAIL = /^[^\s@.]+(\.[^\s@.]+)*@[^\s@.]+(\.[^\s@.]+)+$/;
